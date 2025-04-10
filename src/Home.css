@@ -1,0 +1,42 @@
+.home {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  height: 100vh;
+  width: 100vw;
+  position: static;
+}
+
+.display-3 {
+  font-size: 6rem;
+  line-height: 1.2;
+}
+
+.highlight {
+  color: #B0B4BE;
+  opacity: 61;
+}
+
+.login-link {
+  color: #B0B4BE;
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+.login-link:hover {
+  color: white;
+}
+
+.custom-title{
+  font-size: 8rem;
+  padding: 30px;
+  font-family: 'Potta One', cursive;
+}
+
+.custom-text{
+  font-size: 1.7rem !important;
+  padding: 15px;
+  font-family: 'Atma', sans-serif;
+  line-height: 2;
+  letter-spacing: 0.05em;
+}
