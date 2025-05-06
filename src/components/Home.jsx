@@ -39,19 +39,19 @@ const Home = () => {
     >
       <div className="overlay p-5">
         <div className="container content-inner" ref={contentRef}>
-          <h1 className="tick-text display-3 fw-bold">
-            Tick-
+          <h1 className="custom-title tick-text display-3 fw-bold">
+            TICK-
             <span className="zoom-target d-inline-block position-relative" ref={tacRef}>
-              tac
+              TAC
             </span>
-            k!
+            K!
           </h1>
           <p className="lead fst-italic mt-3 mb-4 custom-text">
             A sportcsarnok kis lakója megunta, hogy távolról kell figyelnie az okosodó hallgatókat. <br />
             Gyere, segíts neki behozni a lemaradást!
           </p>
           <button onClick={handleZoomClick} className="mirror-button btn btn-lg">
-            Hadd lássam őt!
+            HADD LÁSSAM!
           </button>
           <div className="mt-4">
             <span>Ismeritek már egymást? </span>
