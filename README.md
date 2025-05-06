@@ -1,12 +1,58 @@
-# React + Vite
+# Szakdolgozat - Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Technologies Used
 
-Currently, two official plugins are available:
+- [React](https://react.dev/)
+- [Vite](https://vitejs.dev/)
+- [Bootstrap](https://getbootstrap.com/) – UI layout and components
+- [GSAP](https://gsap.com/) – animations
+- [Three.js](https://threejs.org/) *(planned)* – to display 3D cat model
+- [Blender](https://www.blender.org/) – used to create the low-poly 3D cat (model ready, not yet imported)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+---
 
-## Expanding the ESLint configuration
+## Getting Started
 
-If you are developing a production application, we recommend using TypeScript and enable type-aware lint rules. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. **Install dependencies:**
+
+   ```bash
+   npm install
+   ```
+
+2. **Run development server:**
+
+   ```bash
+   npm run dev
+   ```
+
+3. **Open in browser:**
+
+   Visit: [http://localhost:5173](http://localhost:5173)
+
+---
+
+## Project Structure
+
+```
+frontend/
+├── src/
+│   ├── assets/
+│   ├── components/
+│   ├── App.jsx
+│   └── main.jsx
+├── public/
+├── index.html
+├── package.json
+├── vite.config.js
+└── README.md
+```
+
+---
+
+
+## Requirements
+
+- Node.js (v18+)
+- Modern browser (Chrome, Firefox, Edge)
+
+---
