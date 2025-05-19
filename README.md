@@ -39,7 +39,7 @@
 
 ---
 
-## 📁 Struktúra (részlet)
+## Struct
 
 ```
 backend/
