@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #150b12;
+  --card: #1e111a;
+  --line: #3b2c2b;
+  --lime: #a9bd4f;
+  --cream: #d6d1c0;
+  --olive: #7d7a3e;
+  --muted: #a5a06a;
+  --ink: #1d1a0c;
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--cream);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.disp {
+  font-family: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  letter-spacing: .04em;
+}
+
+.card {
+  background: rgba(30, 17, 26, .68);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+
+.aur {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aur i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: .42;
+}
+
+@keyframes d1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(14vw, 9vh) scale(1.25); }
+}
+@keyframes d2 {
+  0%, 100% { transform: translate(0, 0) scale(1.1); }
+  50% { transform: translate(-12vw, -8vh) scale(.9); }
+}
+@keyframes d3 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(10vw, -12vh) scale(1.2); }
+}
+
+.blob {
+  animation: morph var(--sp, 16s) ease-in-out infinite;
+}
+
+@keyframes morph {
+  0%, 100% { border-radius: 60% 40% 55% 45%/55% 60% 40% 45%; }
+  25% { border-radius: 42% 58% 38% 62%/60% 40% 60% 40%; }
+  50% { border-radius: 55% 45% 62% 38%/42% 55% 45% 58%; }
+  75% { border-radius: 38% 62% 48% 52%/52% 38% 62% 48%; }
+}
+
+.lime {
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 600;
+  border-radius: 999px;
+  transition: filter .15s, transform .15s;
+}
+.lime:hover { filter: brightness(1.08); }
+.lime:active { transform: scale(.97); }
+
+.pill {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  transition: all .15s;
+  color: var(--muted);
+}
+.pill.on {
+  background: var(--lime);
+  color: var(--ink);
+  border-color: var(--lime);
+  font-weight: 600;
+}
+
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  pointer-events: none;
+}
+
+.breathe {
+  animation: br 4s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+@keyframes br { 50% { transform: scale(1.025, 1.04); } }
+
+.tail {
+  animation: tl 3s ease-in-out infinite;
+  transform-origin: 150px 150px;
+}
+@keyframes tl { 50% { transform: rotate(9deg); } }
+
+.zz {
+  animation: zz 3s ease-in infinite;
+}
+@keyframes zz {
+  0% { opacity: 0; transform: translate(0, 6px); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: translate(8px, -14px); }
+}
+
+.fld:focus-within {
+  border-color: var(--lime) !important;
+  box-shadow: 0 0 0 3px rgba(169, 189, 79, .15);
+}
+
+.fadeup {
+  animation: fu .55s ease both;
+}
+@keyframes fu {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.gc {
+  position: relative;
+  overflow: hidden;
+  transition: border-color .3s, transform .3s;
+}
+.gc:hover {
+  border-color: rgba(169, 189, 79, .55);
+  transform: translateY(-2px);
+}
+.gc .sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .35s;
+  background: radial-gradient(190px circle at var(--mx, 50%) var(--my, 50%), rgba(169, 189, 79, .34), rgba(217, 164, 65, .15) 45%, transparent 72%);
+}
+.gc:hover .sheen { opacity: 1; }
+
+.rip {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(196, 212, 106, .7);
+  pointer-events: none;
+  animation: rp .9s ease-out forwards;
+}
+@keyframes rp { to { transform: scale(14); opacity: 0; } }
+
+button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
