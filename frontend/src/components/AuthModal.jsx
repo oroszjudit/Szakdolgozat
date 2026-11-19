@@ -1,194 +1,331 @@
-import React, { useState, useEffect } from 'react';
-import { LiquidBackdrop } from './Liquid';
+import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import ModalBackdrop from './modal/ModalBackdrop';
+import DiscardPrompt from './modal/DiscardPrompt';
+import useBodyScrollLock from './modal/useBodyScrollLock';
+import useCloseGuard from './modal/useCloseGuard';
+import PasswordToggle from './ui/PasswordToggle';
+import Logo from './Logo';
+import RequiredMark from './RequiredMark';
+import { FluidCard } from './fluid';
+import { useI18n } from '../i18n';
+import { errorText } from '../lib/api';
+import { EMAIL_RE, MAJOR_MAX, NAME_MAX, NAME_RE, PASSWORD_MAX, passwordChecks } from '../lib/validation';
 
-const Logo = () => (
-  <svg width="18" height="14" viewBox="0 0 18 14" fill="none">
-    <path d="M1 1l5 6-5 6V1zM17 1l-5 6 5 6V1z" fill="#4fae95" />
-  </svg>
-);
+const TABS = ['signin', 'signup']; // labels: auth.tab.<id>
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const COMMON = ["password", "password1", "12345678", "123456789", "qwerty123", "qwertyuiop", "iloveyou", "catslock", "abc12345", "11111111"];
-
-const pwCheck = p => {
-  const len = p.length >= 8;
-  const mix = /[A-Za-z]/.test(p) && /\d/.test(p);
-  const common = !COMMON.includes(p.toLowerCase());
+// score a password from 0 to 4 for the strength bar; a password that breaks a rule stays at 1 (weak)
+function passwordScore(password) {
+  const checks = passwordChecks(password);
   let score = 0;
-  if (len) score++;
-  if (mix) score++;
-  if (p.length >= 12) score++;
-  if ((/[a-z]/.test(p) && /[A-Z]/.test(p)) || /[^A-Za-z0-9]/.test(p)) score++;
-  if (!(len && mix && common)) score = Math.min(score, 1);
-  return { len, mix, common, ok: len && mix && common, score };
-};
+  if (checks.longEnough) score++;
+  if (checks.lettersAndNumbers) score++;
+  if (password.length >= 12) score++;
+  if ((/[a-z]/.test(password) && /[A-Z]/.test(password)) || /[^A-Za-z0-9]/.test(password)) score++;
+  return checks.ok ? score : Math.min(score, 1);
+}
 
-const LV = [["", ""], ["Weak", "#c9786f"], ["Fair", "#c7a24a"], ["Good", "#a9bd4f"], ["Strong", "#c4d46a"]];
+// map the strength levels 1–4 to a dictionary key and a bar colour (index 0 = nothing typed yet)
+const STRENGTH_LEVELS = [
+  { key: '', color: '' },
+  { key: 'auth.pw.weak', color: 'var(--danger-line)' },
+  { key: 'auth.pw.fair', color: '#c7a24a' },
+  { key: 'auth.pw.good', color: 'var(--olive)' },
+  { key: 'auth.pw.strong', color: 'var(--lime)' },
+];
 
-const Field = ({ id, label, optional, error, right, ...p }) => (
+// show one form field: label, input, an optional button on the right and the error line under it
+// (the error line always keeps its height, so the form does not jump)
+const Field = ({ id, label, required, error, right, ...inputProps }) => (
   <div>
-    <label htmlFor={id} className="text-xs mb-1.5 block" style={{ color: "var(--muted)" }}>{label}{optional && " (optional)"}</label>
-    <div className="fld rounded-full pl-5 pr-2 flex items-center transition" style={{ border: "1px solid " + (error ? "#c9786f" : "var(--line)"), background: "rgba(21,11,18,.55)" }}>
-      <input id={id} aria-invalid={!!error} aria-describedby={error ? id + "-e" : undefined} className="flex-1 min-w-0 bg-transparent py-3 text-sm outline-none" style={{ color: "var(--cream)" }} {...p} />
+    <label htmlFor={id} className="text-xs mb-1.5 block" style={{ color: 'var(--muted)' }}>
+      {label}
+      {required && <RequiredMark />}
+    </label>
+    <div
+      className="fld rounded-full pl-5 pr-2 flex items-center transition"
+      style={{ border: '1px solid ' + (error ? 'var(--danger-line)' : 'var(--line)'), background: 'var(--field)' }}
+    >
+      <input
+        id={id}
+        aria-invalid={!!error}
+        aria-required={required || undefined}
+        aria-describedby={error ? id + '-e' : undefined}
+        className="flex-1 min-w-0 bg-transparent py-3 text-sm outline-none"
+        style={{ color: 'var(--cream)' }}
+        {...inputProps}
+      />
       {right}
     </div>
-    <div id={id + "-e"} role="alert" className="text-xs mt-1.5 pl-2 min-h-[16px]" style={{ color: "#e0958a" }}>{error || ""}</div>
+    <div id={id + '-e'} role="alert" className="text-sm leading-snug mt-1.5 mb-2 pl-2 min-h-[1.375rem]" style={{ color: 'var(--danger)' }}>
+      {error || ''}
+    </div>
   </div>
 );
 
-function PwField({ id, label, value, onChange, onBlur, error, auto }) {
-  const [show, setShow] = useState(false);
+// show a password field with the eye button
+function PasswordField({ id, label, value, onChange, onBlur, error, autoComplete, required }) {
+  const [shown, setShown] = useState(false);
   return (
     <Field
       id={id}
       label={label}
-      type={show ? "text" : "password"}
+      required={required}
+      type={shown ? 'text' : 'password'}
       value={value}
       onChange={e => onChange(e.target.value)}
       onBlur={onBlur}
       error={error}
-      autoComplete={auto}
-      maxLength={128}
+      autoComplete={autoComplete}
+      maxLength={PASSWORD_MAX}
       spellCheck={false}
-      right={
-        <button type="button" onClick={() => setShow(!show)} aria-pressed={show} aria-label={show ? "Hide password" : "Show password"} className="px-3 py-1.5 text-xs rounded-full" style={{ color: "var(--lime)" }}>
-          {show ? "Hide" : "Show"}
-        </button>
-      }
+      right={<PasswordToggle shown={shown} onToggle={() => setShown(s => !s)} />}
     />
   );
 }
 
-function Strength({ pw }) {
-  const c = pwCheck(pw);
-  const sc = pw ? Math.max(c.score, 1) : 0;
-  const [lab, col] = LV[sc];
+// show the strength bar and the three rules under the new password
+function Strength({ password }) {
+  const { t } = useI18n();
+  const checks = passwordChecks(password);
+  const level = password ? Math.max(passwordScore(password), 1) : 0;
+  const { key, color } = STRENGTH_LEVELS[level];
+  const rules = [
+    [checks.longEnough, t('auth.pw.len')],
+    [checks.lettersAndNumbers, t('auth.pw.mix')],
+    [checks.notCommon && !!password, t('auth.pw.common')],
+  ];
   return (
-    <div className="-mt-2 mb-4 px-1">
-      <div className="flex gap-1.5">
+    <div className="mb-5 px-1">
+      <div className="flex gap-1.5" role="img" aria-label={password ? t('auth.pw.strength', { level: t(key) }) : t('auth.pw.choose')}>
         {[1, 2, 3, 4].map(i => (
-          <div key={i} className="h-1.5 flex-1 rounded-full transition-all duration-300" style={{ background: i <= sc ? col : "#2a1a24", boxShadow: i <= sc && sc >= 3 ? "0 0 8px " + col : "none" }} />
+          <div
+            key={i}
+            className="h-1.5 flex-1 rounded-full transition-all duration-300"
+            style={{ background: i <= level ? color : 'var(--surface-off)', boxShadow: i <= level && level >= 3 ? '0 0 8px ' + color : 'none' }}
+          />
         ))}
       </div>
-      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 mt-2 text-[11px]" style={{ color: "var(--muted)" }} aria-live="polite">
-        <span>{pw ? "Strength: " + lab : "Choose a strong password"}</span>
-        <span className="flex gap-3">
-          {[[c.len, "8+ characters"], [c.mix, "Letters + numbers"], [c.common && !!pw, "Not common"]].map(([ok, t]) => (
-            <span key={t} style={{ color: ok ? "var(--lime)" : "var(--muted)" }}>{ok ? "✓" : "○"} {t}</span>
-          ))}
-        </span>
+      {/* spread the three rules over the bar's full width, with clear space below it */}
+      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 mt-3.5 text-xs" style={{ color: 'var(--muted)' }} aria-live="polite">
+        {rules.map(([ok, text]) => (
+          <span key={text} style={{ color: ok ? 'var(--lime)' : 'var(--muted)' }}>
+            {ok ? '✓' : '○'} {text}
+          </span>
+        ))}
       </div>
     </div>
   );
 }
 
-const Note = () => <p className="text-[11px] text-center mt-4" style={{ color: "#6f6560" }}>Prototype: nothing is sent or stored. Your password never leaves this form.</p>;
+// show the server's answer when it refused (wrong password, email taken, suspended...)
+const ServerError = ({ message }) =>
+  message ? (
+    <p
+      role="alert"
+      data-cy="auth-server-error"
+      className="text-sm text-center mb-4 px-4 py-2.5 rounded-2xl"
+      style={{ color: 'var(--danger)', background: 'color-mix(in srgb, var(--danger) 10%, transparent)', border: '1px solid var(--danger-line)' }}
+    >
+      {message}
+    </p>
+  ) : null;
 
-function SignUp({ onDone }) {
-  const [f, setF] = useState({ name: "", email: "", pw: "", pw2: "", major: "" });
-  const [t, setT] = useState({});
+// handle the parts both forms share: the values, the touched fields, the busy flag and the server error;
+// `send` gets the values and throws if the server refuses
+function useAuthForm(initial, onDirty, isFilled) {
+  const [values, setValues] = useState(initial);
+  const [touched, setTouched] = useState({}); // a field shows its error only after it was left once
   const [busy, setBusy] = useState(false);
-  const set = k => v => setF(x => ({ ...x, [k]: v }));
-  const blur = k => () => setT(x => ({ ...x, [k]: 1 }));
-  const pc = pwCheck(f.pw);
-  const nm = f.name.trim();
-  const e = {
-    name: nm.length < 2 ? "Enter a name (2+ characters)" : "",
-    email: !EMAIL_RE.test(f.email.trim()) ? "Enter a valid email address" : "",
-    pw: !f.pw ? "Create a password" : !pc.ok ? "Password too weak: use 8+ characters with letters and numbers" + (pc.common ? "" : " (this one is too common)") : "",
-    pw2: !f.pw2 ? "Confirm your password" : f.pw2 !== f.pw ? "Passwords do not match" : "",
+  const [serverError, setServerError] = useState('');
+
+  const filled = isFilled(values);
+  useEffect(() => onDirty(filled), [filled, onDirty]);
+
+  const change = patch => {
+    setServerError('');
+    setValues(v => ({ ...v, ...patch }));
   };
-  const valid = !e.name && !e.email && !e.pw && !e.pw2;
-  const vis = k => (t[k] || (k === "pw2" && f.pw2) || (k === "pw" && f.pw && t.pw)) ? e[k] : "";
-  const submit = ev => {
-    ev.preventDefault();
+  const touch = key => () => setTouched(x => ({ ...x, [key]: true }));
+
+  async function submit(e, valid, send, onFail) {
+    e.preventDefault();
     if (!valid || busy) return;
     setBusy(true);
-    const u = { name: nm, email: f.email.trim().toLowerCase(), major: f.major.trim() };
-    setF(x => ({ ...x, pw: "", pw2: "" }));
-    setTimeout(() => onDone(u), 500);
+    setServerError('');
+    try {
+      await send(); // success: the modal closes, nothing else to do here
+    } catch (error) {
+      setServerError(error);
+      onFail?.();
+      setBusy(false);
+    }
+  }
+
+  return { values, setValues, touched, busy, serverError, change, touch, submit };
+}
+
+function SignUp({ onDone, onDirty }) {
+  const { t } = useI18n();
+  const form = useAuthForm({ name: '', email: '', password: '', password2: '', major: '' }, onDirty, v => Object.values(v).some(x => x.trim() !== ''));
+  const { values, touched } = form;
+  const name = values.name.trim();
+
+  const errors = {
+    name: !NAME_RE.test(name) ? t('auth.err.name') : '',
+    email: !EMAIL_RE.test(values.email.trim()) ? t('auth.err.email') : '',
+    password: !values.password ? t('auth.err.pwCreate') : !passwordChecks(values.password).ok ? t('auth.err.pwWeak') : '',
+    password2: !values.password2 ? t('auth.err.pwConfirm') : values.password2 !== values.password ? t('auth.err.pwMatch') : '',
   };
+  const valid = Object.values(errors).every(e => !e);
+  // show an error once the field was left; the repeat field checks while typing
+  const shownError = key => (touched[key] || (key === 'password2' && values.password2) ? errors[key] : '');
+
+  const submit = e =>
+    form.submit(e, valid, () => onDone({ name, email: values.email.trim().toLowerCase(), password: values.password, major: values.major.trim() }));
 
   return (
     <form onSubmit={submit} noValidate>
-      <Field id="su-name" label="Name or nickname" value={f.name} onChange={x => set("name")(x.target.value)} onBlur={blur("name")} error={vis("name")} autoComplete="name" maxLength={40} autoFocus />
-      <Field id="su-email" label="Email address" type="email" inputMode="email" value={f.email} onChange={x => set("email")(x.target.value)} onBlur={blur("email")} error={vis("email")} autoComplete="email" maxLength={254} />
-      <PwField id="su-pw" label="Password" value={f.pw} onChange={set("pw")} onBlur={blur("pw")} error={vis("pw")} auto="new-password" />
-      <Strength pw={f.pw} />
-      <PwField id="su-pw2" label="Confirm password" value={f.pw2} onChange={set("pw2")} onBlur={blur("pw2")} error={vis("pw2")} auto="new-password" />
-      <Field id="su-major" label="Field of study" optional value={f.major} onChange={x => set("major")(x.target.value)} placeholder="e.g. Computer Science" autoComplete="off" maxLength={60} />
-      <button type="submit" disabled={!valid || busy} className="lime w-full py-3.5 text-sm mt-1 disabled:opacity-40 disabled:cursor-not-allowed">
-        {busy ? "Creating your account..." : "Create Account & Continue"}
+      <ServerError message={form.serverError && errorText(form.serverError, t)} />
+      <Field id="su-name" label={t('auth.name')} value={values.name} onChange={e => form.change({ name: e.target.value })} onBlur={form.touch('name')} error={shownError('name')} autoComplete="name" maxLength={NAME_MAX} required autoFocus />
+      <Field id="su-email" label={t('auth.email')} type="email" inputMode="email" value={values.email} onChange={e => form.change({ email: e.target.value })} onBlur={form.touch('email')} error={shownError('email')} autoComplete="email" maxLength={254} required />
+      <PasswordField id="su-pw" label={t('auth.password')} value={values.password} onChange={v => form.change({ password: v })} onBlur={form.touch('password')} error={shownError('password')} autoComplete="new-password" required />
+      <Strength password={values.password} />
+      <PasswordField id="su-pw2" label={t('auth.password2')} value={values.password2} onChange={v => form.change({ password2: v })} onBlur={form.touch('password2')} error={shownError('password2')} autoComplete="new-password" required />
+      <Field id="su-major" label={t('auth.major')} value={values.major} onChange={e => form.change({ major: e.target.value })} placeholder={t('auth.major.placeholder')} autoComplete="off" maxLength={MAJOR_MAX} />
+      <button type="submit" data-cy="auth-submit" disabled={!valid || form.busy} className="lime w-full py-3.5 text-sm mt-1 disabled:opacity-40 disabled:cursor-not-allowed">
+        {form.busy ? t('auth.creating') : t('auth.create')}
       </button>
-      <Note />
     </form>
   );
 }
 
-function SignIn({ onDone }) {
-  const [f, setF] = useState({ email: "", pw: "", remember: false });
-  const [t, setT] = useState({});
-  const [busy, setBusy] = useState(false);
-  const [forgot, setForgot] = useState(false);
-  const e = { email: !EMAIL_RE.test(f.email.trim()) ? "Enter a valid email address" : "", pw: !f.pw ? "Enter your password" : "" };
-  const valid = !e.email && !e.pw;
-  const submit = ev => {
-    ev.preventDefault();
-    if (!valid || busy) return;
-    setBusy(true);
-    const email = f.email.trim().toLowerCase();
-    setF(x => ({ ...x, pw: "" }));
-    setTimeout(() => onDone({ email, remember: f.remember }), 400);
+function SignIn({ onDone, onDirty }) {
+  const { t } = useI18n();
+  const form = useAuthForm({ email: '', password: '', remember: false }, onDirty, v => v.email.trim() !== '' || v.password !== '');
+  const { values, touched } = form;
+
+  const errors = {
+    email: !EMAIL_RE.test(values.email.trim()) ? t('auth.err.email') : '',
+    password: !values.password ? t('auth.err.pwEnter') : '',
   };
+  const valid = !errors.email && !errors.password;
+
+  const submit = e =>
+    form.submit(
+      e,
+      valid,
+      () => onDone({ email: values.email.trim().toLowerCase(), password: values.password, remember: values.remember }),
+      () => form.setValues(v => ({ ...v, password: '' })), // type the password again after a failed attempt
+    );
 
   return (
     <form onSubmit={submit} noValidate>
-      <Field id="si-email" label="Email address" type="email" inputMode="email" value={f.email} onChange={x => setF({ ...f, email: x.target.value })} onBlur={() => setT(x => ({ ...x, email: 1 }))} error={t.email ? e.email : ""} autoComplete="email" maxLength={254} autoFocus />
-      <PwField id="si-pw" label="Password" value={f.pw} onChange={v => setF({ ...f, pw: v })} onBlur={() => setT(x => ({ ...x, pw: 1 }))} error={t.pw ? e.pw : ""} auto="current-password" />
-      <div className="flex items-center justify-between text-xs mb-5 -mt-1">
-        <label className="flex items-center gap-2 cursor-pointer" style={{ color: "var(--muted)" }}>
-          <input type="checkbox" checked={f.remember} onChange={x => setF({ ...f, remember: x.target.checked })} style={{ accentColor: "#a9bd4f" }} />
-          Remember me
+      <ServerError message={form.serverError && errorText(form.serverError, t)} />
+      <Field id="si-email" label={t('auth.email')} type="email" inputMode="email" value={values.email} onChange={e => form.change({ email: e.target.value })} onBlur={form.touch('email')} error={touched.email ? errors.email : ''} autoComplete="email" maxLength={254} required autoFocus />
+      <PasswordField id="si-pw" label={t('auth.password')} value={values.password} onChange={v => form.change({ password: v })} onBlur={form.touch('password')} error={touched.password ? errors.password : ''} autoComplete="current-password" required />
+      <div className="flex items-center text-xs mb-5 -mt-1">
+        <label className="flex items-center gap-2 cursor-pointer" style={{ color: 'var(--muted)' }}>
+          <input type="checkbox" checked={values.remember} onChange={e => form.change({ remember: e.target.checked })} style={{ accentColor: 'var(--lime)' }} />
+          {t('auth.remember')}
         </label>
-        <button type="button" onClick={() => setForgot(true)} style={{ color: "var(--lime)" }}>Forgot password?</button>
       </div>
-      {forgot && <p className="text-xs mb-4 text-center" style={{ color: "var(--muted)" }} role="status">Password reset will be available once accounts are connected.</p>}
-      <button type="submit" disabled={!valid || busy} className="lime w-full py-3.5 text-sm disabled:opacity-40 disabled:cursor-not-allowed">
-        {busy ? "Signing in..." : "Sign in"}
+      <button type="submit" data-cy="auth-submit" disabled={!valid || form.busy} className="lime w-full py-3.5 text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+        {form.busy ? t('auth.signingIn') : t('auth.tab.signin')}
       </button>
-      <Note />
     </form>
   );
 }
 
+// handle sign-in and sign-up; onSignIn and onSignUp talk to the server and throw on failure,
+// then the form shows the reason and stays open
+//
+// never throw typed-in data away by accident: while a field is filled in,
+// Escape, ×, "Back to home" and a click outside ask first (DiscardPrompt)
 export default function AuthModal({ mode, setMode, close, onSignIn, onSignUp }) {
-  useEffect(() => {
-    const k = e => e.key === "Escape" && close();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [close]);
+  const { t } = useI18n();
+  const [dirty, setDirty] = useState(false);
+  const { asking, requestClose, stay } = useCloseGuard({ dirty, onClose: close });
+  useBodyScrollLock();
 
-  const up = mode === "signup";
+  // start an empty form when switching between the tabs
+  const switchTab = tab => {
+    setDirty(false);
+    setMode(tab);
+  };
+
+  const isSignUp = mode === 'signup';
+
   return (
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={up ? "Create account" : "Sign in"}>
-      <LiquidBackdrop wash={0.35} />
-      <div className="absolute inset-0 overflow-y-auto flex px-4 py-8" onMouseDown={e => e.target === e.currentTarget && close()}>
-        <div className="card relative z-10 w-full max-w-md m-auto p-6 sm:p-8" style={{ borderRadius: 30, background: "rgba(30,17,26,0.85)", border: "1px solid var(--line)", boxShadow: "0 30px 90px rgba(0,0,0,.5),0 0 80px rgba(125,122,62,.18)" }}>
-          <button onClick={close} aria-label="Close" className="absolute top-4 right-4 w-9 h-9 rounded-full pill text-lg leading-none">×</button>
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <Logo />CATSLOCK
+    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" data-cy="auth-modal" aria-label={isSignUp ? t('auth.tab.signup') : t('auth.tab.signin')}>
+      <ModalBackdrop />
+
+      {/* close the modal on a click outside the card */}
+      <div className="absolute inset-0 overflow-y-auto flex px-4 py-8" onMouseDown={e => e.target === e.currentTarget && requestClose()}>
+        <div
+          className="card relative z-10 w-full max-w-xl m-auto p-6 sm:p-10"
+          style={{
+            borderRadius: 30,
+            background: 'var(--glass)',
+            border: '1px solid var(--line)',
+            boxShadow: '0 30px 90px rgba(0,0,0,.5),0 0 80px var(--accent-glow)',
+          }}
+        >
+          {/* put the logo and the close button on one line */}
+          <div className="flex items-center justify-between gap-4">
+            <div className="brand flex items-center gap-2.5 text-2xl">
+              <Logo size={30} />
+              CATSLOCK
+            </div>
+            <button type="button" onClick={requestClose} aria-label={t('common.close')} className="pill w-11 h-11 rounded-full flex items-center justify-center shrink-0">
+              <X className="w-5 h-5" strokeWidth={2.5} />
+            </button>
           </div>
-          <h2 className="disp text-3xl mt-5">{up ? "Create your account" : "Welcome back"}</h2>
-          <p className="text-sm mt-1 mb-5" style={{ color: "var(--muted)" }}>{up ? "Set up your cozy study space." : "Laci kept your spot warm."}</p>
-          <div className="flex p-1 rounded-full mb-6" style={{ background: "rgba(21,11,18,.55)" }} role="tablist">
-            {[["signin", "Sign in"], ["signup", "Create account"]].map(([k, n]) => (
-              <button key={k} role="tab" aria-selected={mode === k} onClick={() => setMode(k)} className={"pill flex-1 py-2 text-sm border-transparent " + (mode === k ? "on" : "")}>
-                {n}
-              </button>
-            ))}
+          <h2 className="disp text-3xl mt-6">{isSignUp ? t('auth.signup.title') : t('auth.signin.title')}</h2>
+          {/* add no extra line for sign-up; keep the short greeting for sign-in */}
+          {isSignUp ? (
+            <div className="mb-6" />
+          ) : (
+            <p className="text-sm mt-1 mb-6" style={{ color: 'var(--muted)' }}>
+              {t('auth.signin.text')}
+            </p>
+          )}
+
+          {/* give the tabs the liquid effect, because they are selectable */}
+          <div className="flex gap-1 p-1 rounded-full mb-6" style={{ background: 'var(--field)' }} role="tablist">
+            {TABS.map(tab => {
+              const isSelected = mode === tab;
+              return (
+                <FluidCard
+                  key={tab}
+                  as="button"
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  selected={isSelected}
+                  onClick={() => switchTab(tab)}
+                  data-cy={`auth-tab-${tab}`}
+                  className="flex-1 py-2 text-sm rounded-full transition-colors"
+                  style={{
+                    border: '1px solid ' + (isSelected ? 'var(--lime)' : 'transparent'),
+                    color: isSelected ? 'var(--lime)' : 'var(--muted)',
+                    fontWeight: isSelected ? 600 : 400,
+                  }}
+                  curtain={0.4}
+                >
+                  {t(`auth.tab.${tab}`)}
+                </FluidCard>
+              );
+            })}
           </div>
-          {up ? <SignUp key="u" onDone={onSignUp} /> : <SignIn key="i" onDone={onSignIn} />}
-          <button onClick={close} className="block mx-auto mt-5 text-xs" style={{ color: "var(--muted)" }}>← Back to landing</button>
+
+          {isSignUp ? <SignUp key="signup" onDone={onSignUp} onDirty={setDirty} /> : <SignIn key="signin" onDone={onSignIn} onDirty={setDirty} />}
+
+          <button onClick={requestClose} className="block mx-auto mt-5 text-xs" style={{ color: 'var(--muted)' }}>
+            {t('auth.back')}
+          </button>
+
+          {asking && <DiscardPrompt onStay={stay} onDiscard={close} />}
         </div>
       </div>
     </div>

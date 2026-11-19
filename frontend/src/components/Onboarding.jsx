@@ -1,233 +1,291 @@
-import React, { useState, useEffect } from 'react';
-import { Target, Zap, Moon, Sun, Wrench } from 'lucide-react';
-import Cat from './Cat';
-import { LiquidBackdrop } from './Liquid';
+import { useState } from 'react';
+import { Target, Zap, Moon, Sun } from 'lucide-react';
+import Cat3D from './cat3d/Cat3D';
+import { makeReaction } from './cat3d/catAnimation';
+import { FluidBackground, FluidCard } from './fluid';
+import { useI18n } from '../i18n';
+import { PRESET_MODES } from './timer/timerModes';
+import { CAT_NAME_MAX } from '../lib/validation';
 
+const TOTAL_STEPS = 3;
+
+// list the learning answers (texts: ob.learn.<id> in the dictionaries)
 const LEARN_OPTIONS = [
-  { id: 'deep', label: 'Deep focus sessions', Icon: Target },
-  { id: 'burst', label: 'Short bursts', Icon: Zap },
-  { id: 'night', label: 'Night owl (Late study)', Icon: Moon },
-  { id: 'morning', label: 'Morning person', Icon: Sun },
-  { id: 'hands', label: 'Hands-on practice', Icon: Wrench },
+  { id: 'deep', Icon: Target },
+  { id: 'burst', Icon: Zap },
+  { id: 'night', Icon: Moon },
+  { id: 'morning', Icon: Sun },
 ];
 
-const OB_STYLES = [
-  {
-    id: 'classic',
-    title: 'Classic',
-    focusTime: '25 min focus',
-    breakTime: '5 min break',
-    description: 'The balanced Pomodoro approach.',
-  },
-  {
-    id: 'focused',
-    title: 'Focused',
-    focusTime: '45 min focus',
-    breakTime: '10 min break',
-    description: 'Longer sessions, deeper flow.',
-  },
-  {
-    id: 'deep',
-    title: 'Deep',
-    focusTime: '90 min focus',
-    breakTime: '15 min break',
-    description: 'For complex problems, coding and research.',
-  },
-];
+// offer the three fixed rhythms (texts: ob.style.<id> and ob.style.<id>.text); lengths from timerModes.js
+const OB_STYLES = ['classic', 'focused', 'deep'].map(id => ({ id, focus: PRESET_MODES[id].focus, rest: PRESET_MODES[id].break }));
 
-const RHYTHMS_DESC = {
-  classic: 'Classic Pomodoro (25/5)',
-  focused: 'Focused (45/10)',
-  deep: 'Deep Session (90/15)',
-};
+// style the selectable option cards the same way
+const optionStyle = isSelected => ({
+  background: isSelected ? 'color-mix(in srgb, var(--lime) 12%, transparent)' : 'var(--field)',
+  border: '1px solid ' + (isSelected ? 'var(--lime)' : 'var(--line)'),
+  boxShadow: isSelected ? '0 0 22px color-mix(in srgb, var(--lime) 20%, transparent)' : 'none',
+});
 
-export default function Onboarding({ setRhythm, setPrefs, done }) {
+// show one onboarding step; the card has the same size on every step (fixed height
+// from the sm breakpoint), so nothing jumps: title on top, content in the
+// middle (scrolls only if a phone is very small), buttons pinned to the bottom
+function StepCard({ title, description, footer, children }) {
+  return (
+    <div className="fadeup card w-full flex flex-col p-6 sm:p-10 sm:h-[600px]" style={{ borderRadius: 30 }}>
+      <h1 className="disp text-3xl sm:text-4xl text-center">{title}</h1>
+      {description && (
+        <p className="text-base mt-3 text-center leading-relaxed mx-auto max-w-md" style={{ color: 'var(--cream)' }}>
+          {description}
+        </p>
+      )}
+      <div className="flex-1 min-h-0 overflow-y-auto mt-8 flex flex-col justify-center">{children}</div>
+      {footer && <div className="flex items-center justify-between gap-3 mt-8">{footer}</div>}
+    </div>
+  );
+}
+
+export default function Onboarding({ setRhythm, setPrefs, setCatName, done }) {
+  const { t } = useI18n();
   const [step, setStep] = useState(1);
   const [picks, setPicks] = useState([]);
   const [style, setStyle] = useState('classic');
+  const [name, setName] = useState('');
+  const [touched, setTouched] = useState(false); // show the name error only after typing
+  const [greet] = useState(() => makeReaction('greet')); // wave when the user meets the cat
+  const [happy] = useState(() => makeReaction('pet')); // be happy once the cat has a name
 
-  const d = picks.includes('deep');
-  const b = picks.includes('burst');
-  const suggested = d && b ? 'focused' : d ? 'deep' : 'classic';
+  // suggest a rhythm from the answers: long sessions -> Deep, long and short -> Focused, otherwise Pomodoro
+  const likesDeep = picks.includes('deep');
+  const likesBursts = picks.includes('burst');
+  const suggested = likesDeep && likesBursts ? 'focused' : likesDeep ? 'deep' : 'classic';
 
-  const toggle = k => setPicks(p => (p.includes(k) ? p.filter(x => x !== k) : [...p, k]));
-  const next = () => {
+  const trimmedName = name.trim();
+  const nameValid = trimmedName.length >= 1 && trimmedName.length <= CAT_NAME_MAX;
+
+  const toggle = id => setPicks(list => (list.includes(id) ? list.filter(x => x !== id) : [...list, id]));
+  const toStyleStep = () => {
     setStyle(suggested);
     setStep(2);
   };
-  const finish = () => {
+  const finish = e => {
+    e.preventDefault();
+    if (!nameValid) {
+      setTouched(true);
+      return;
+    }
     setRhythm(style);
     setPrefs(picks);
-    setStep(3);
+    setCatName(trimmedName);
+    setStep(TOTAL_STEPS + 1);
   };
-
-  useEffect(() => {
-    if (step !== 3) return;
-    const id = setTimeout(done, 1800);
-    return () => clearTimeout(id);
-  }, [step, done]);
 
   return (
     <>
-      <LiquidBackdrop cls="fixed inset-0 -z-10" wash={0.4} />
-      {step === 3 ? (
-        <main className="relative max-w-xl mx-auto px-4 sm:px-6 pb-20 text-center fadeup">
+      <FluidBackground className="fixed inset-0 -z-10" curtain={0.5} />
+
+      {/* centre the steps in the visible area under the navigation bar */}
+      <main data-cy="onboarding-page" className="min-h-[calc(100vh-9rem)] flex flex-col items-center justify-center px-4 sm:px-6 pb-10">
+        <div className="w-full max-w-2xl">
+          {/* keep the progress line at a fixed height, also on the last screen, so the card never moves */}
           <div
-            className="glow"
-            style={{
-              width: 340,
-              height: 260,
-              top: 20,
-              left: '50%',
-              marginLeft: -170,
-              background: '#8a8a45',
-              opacity: 0.45,
-            }}
-          />
-          <div className="relative w-52 mx-auto" style={{ aspectRatio: '200/190' }}>
-            <Cat mood="awake" />
-          </div>
-          <h1 className="relative disp text-4xl sm:text-5xl mt-4">Laci is ready for you!</h1>
-          <p className="relative text-sm mt-3" style={{ color: 'var(--muted)' }}>
-            Your {RHYTHMS_DESC[style]} rhythm is now your timer default.
-          </p>
-          <button className="relative lime px-8 py-3 text-sm mt-7" onClick={done}>
-            Go to Focus Hub
-          </button>
-        </main>
-      ) : (
-        <main className="max-w-2xl mx-auto px-4 sm:px-6 pb-20">
-          <div
-            className="flex items-center gap-3 max-w-xs mx-auto mb-6"
+            className="flex items-center gap-3 max-w-xs mx-auto mb-6 h-5"
             role="progressbar"
             aria-valuemin={1}
-            aria-valuemax={2}
-            aria-valuenow={step}
-            aria-label={'Step ' + step + ' of 2'}
+            aria-valuemax={TOTAL_STEPS}
+            aria-valuenow={Math.min(step, TOTAL_STEPS)}
+            aria-label={t('ob.step', { step: Math.min(step, TOTAL_STEPS), total: TOTAL_STEPS })}
           >
-            {[1, 2].map(i => (
+            {Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).map(i => (
               <div
                 key={i}
                 className="h-1.5 flex-1 rounded-full transition-all duration-500"
                 style={{
-                  background: i <= step ? 'var(--lime)' : '#2a1a24',
-                  boxShadow: i <= step ? '0 0 10px rgba(169,189,79,.5)' : 'none',
+                  background: i <= step ? 'var(--lime)' : 'var(--surface-off)',
+                  boxShadow: i <= step ? '0 0 10px color-mix(in srgb, var(--lime) 50%, transparent)' : 'none',
                 }}
               />
             ))}
-            <span className="text-xs whitespace-nowrap" style={{ color: 'var(--muted)' }}>
-              Step {step} of 2
+            <span className="text-sm whitespace-nowrap" style={{ color: 'var(--muted)' }}>
+              {step > TOTAL_STEPS ? t('ob.done') : t('ob.step', { step, total: TOTAL_STEPS })}
             </span>
           </div>
 
-          <div key={step} className="fadeup card p-6 sm:p-9" style={{ borderRadius: 30 }}>
-            {step === 1 ? (
-              <>
-                <h1 className="disp text-3xl sm:text-4xl">How do you learn best?</h1>
-                <p className="text-sm mt-2" style={{ color: 'var(--muted)' }}>
-                  Select any that describe you — this helps us suggest the right timer for you.
-                </p>
-                <div className="grid sm:grid-cols-2 gap-3 mt-7" role="group" aria-label="Learning preferences">
-                  {LEARN_OPTIONS.map(({ id, label, Icon }) => {
-                    const isSelected = picks.includes(id);
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={isSelected}
-                        onClick={() => toggle(id)}
-                        className="flex items-center gap-3 text-left rounded-2xl px-4 py-3.5 transition"
+          {step === 1 && (
+            <StepCard
+              key="step-1"
+              title={t('ob.learn.title')}
+              description={t('ob.learn.text')}
+              footer={
+                <>
+                  <button className="text-sm px-3 py-2" style={{ color: 'var(--muted)' }} onClick={toStyleStep} data-cy="ob-skip">
+                    {t('ob.skip')}
+                  </button>
+                  <button className="lime px-8 py-3 text-sm disabled:opacity-40 disabled:cursor-not-allowed" disabled={!picks.length} onClick={toStyleStep} data-cy="ob-continue">
+                    {t('common.continue')}
+                  </button>
+                </>
+              }
+            >
+              <div className="grid sm:grid-cols-2 gap-3" role="group" aria-label={t('ob.learn.title')}>
+                {LEARN_OPTIONS.map(({ id, Icon }) => {
+                  const isSelected = picks.includes(id);
+                  return (
+                    <FluidCard
+                      key={id}
+                      as="button"
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isSelected}
+                      selected={isSelected}
+                      onClick={() => toggle(id)}
+                      data-cy={`ob-learn-${id}`}
+                      className="text-left rounded-2xl px-4 py-4 transition-colors"
+                      contentClassName="flex items-center gap-3"
+                      style={optionStyle(isSelected)}
+                    >
+                      <Icon className="w-5 h-5 shrink-0" style={{ color: isSelected ? 'var(--lime)' : 'var(--muted)' }} />
+                      <span className="flex-1 text-base">{t(`ob.learn.${id}`)}</span>
+                      <span
+                        className="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold"
                         style={{
-                          background: isSelected ? 'rgba(169,189,79,.12)' : 'rgba(21,11,18,.5)',
-                          border: '1px solid ' + (isSelected ? 'var(--lime)' : 'var(--line)'),
-                          boxShadow: isSelected ? '0 0 22px rgba(169,189,79,.2)' : 'none',
+                          background: isSelected ? 'var(--lime)' : 'transparent',
+                          border: '1px solid ' + (isSelected ? 'var(--lime)' : 'var(--control-border)'),
+                          color: 'var(--ink)',
                         }}
                       >
-                        <Icon className="w-5 h-5 shrink-0" style={{ color: isSelected ? 'var(--lime)' : 'var(--muted)' }} />
-                        <span className="flex-1 text-sm">{label}</span>
-                        <span
-                          className="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold"
-                          style={{
-                            background: isSelected ? 'var(--lime)' : 'transparent',
-                            border: '1px solid ' + (isSelected ? 'var(--lime)' : '#5a4a46'),
-                            color: 'var(--ink)',
-                          }}
-                        >
-                          {isSelected ? '✓' : ''}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex items-center justify-between mt-8">
-                  <button className="text-sm px-2 py-2" style={{ color: 'var(--muted)' }} onClick={next}>
-                    Skip
+                        {isSelected ? '✓' : ''}
+                      </span>
+                    </FluidCard>
+                  );
+                })}
+              </div>
+            </StepCard>
+          )}
+
+          {step === 2 && (
+            <StepCard
+              key="step-2"
+              title={t('ob.style.title')}
+              description={t('ob.style.text')}
+              footer={
+                <>
+                  <button className="solid-pill px-6 py-3 text-sm" onClick={() => setStep(1)}>
+                    {t('common.back')}
                   </button>
-                  <button
-                    className="lime px-8 py-3 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                    disabled={!picks.length}
-                    onClick={next}
+                  <button className="lime px-8 py-3 text-sm" onClick={() => setStep(3)} data-cy="ob-continue">
+                    {t('common.continue')}
+                  </button>
+                </>
+              }
+            >
+              <div className="grid sm:grid-cols-3 gap-3" role="radiogroup" aria-label={t('ob.style.title')}>
+                {OB_STYLES.map(({ id, focus, rest }) => {
+                  const isSelected = style === id;
+                  return (
+                    <FluidCard
+                      key={id}
+                      as="button"
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      selected={isSelected}
+                      onClick={() => setStyle(id)}
+                      data-cy={`ob-style-${id}`}
+                      className="text-left rounded-2xl p-5 transition-colors h-full"
+                      style={optionStyle(isSelected)}
+                    >
+                      <span className="disp text-2xl block" style={{ color: isSelected ? 'var(--lime)' : 'var(--text)' }}>
+                        {t(`ob.style.${id}`)}
+                      </span>
+                      <span className="text-base mt-3 block">{t('ob.style.focus', { minutes: focus })}</span>
+                      <span className="text-base block" style={{ color: 'var(--muted)' }}>
+                        {t('ob.style.break', { minutes: rest })}
+                      </span>
+                      <span className="text-sm mt-3 leading-relaxed block" style={{ color: 'var(--cream)' }}>
+                        {t(`ob.style.${id}.text`)}
+                      </span>
+                      {/* always reserve this line, so the cards stay the same height */}
+                      <span className="text-xs mt-3 font-semibold block min-h-[1rem]" style={{ color: 'var(--lime)' }}>
+                        {picks.length > 0 && id === suggested ? t('ob.suggested') : ''}
+                      </span>
+                    </FluidCard>
+                  );
+                })}
+              </div>
+            </StepCard>
+          )}
+
+          {step === 3 && (
+            <form onSubmit={finish} noValidate>
+              <StepCard
+                key="step-3"
+                title={t('ob.name.title')}
+                description={t('ob.name.text')}
+                footer={
+                  <>
+                    <button type="button" className="solid-pill px-6 py-3 text-sm" onClick={() => setStep(2)}>
+                      {t('common.back')}
+                    </button>
+                    <button type="submit" data-cy="ob-finish" className="lime px-8 py-3 text-sm disabled:opacity-40 disabled:cursor-not-allowed" disabled={!nameValid}>
+                      {t('ob.finish')}
+                    </button>
+                  </>
+                }
+              >
+                <div className="w-40 mx-auto">
+                  <div className="cat-stage">
+                    <Cat3D base="Idle" reaction={greet} framing="portrait" />
+                  </div>
+                </div>
+
+                <div className="w-full max-w-sm mx-auto mt-6">
+                  <label htmlFor="cat-name" className="text-sm mb-2 block text-center" style={{ color: 'var(--cream)' }}>
+                    {t('ob.name.label')}
+                  </label>
+                  <div
+                    className="fld rounded-full px-5 flex items-center"
+                    style={{ border: '1px solid ' + (touched && !nameValid ? 'var(--danger-line)' : 'var(--line)'), background: 'var(--field)' }}
                   >
-                    Continue
-                  </button>
+                    <input
+                      id="cat-name"
+                      value={name}
+                      onChange={e => {
+                        setName(e.target.value);
+                        setTouched(true);
+                      }}
+                      maxLength={CAT_NAME_MAX}
+                      autoComplete="off"
+                      autoFocus
+                      className="flex-1 min-w-0 bg-transparent py-3 text-base text-center outline-none"
+                      style={{ color: 'var(--text)' }}
+                    />
+                    <span className="text-xs" style={{ color: 'var(--muted)' }}>
+                      {trimmedName.length}/{CAT_NAME_MAX}
+                    </span>
+                  </div>
+                  <div className="text-sm mt-2 text-center min-h-[1.25rem]" role="alert" style={{ color: 'var(--danger)' }}>
+                    {touched && !nameValid ? t('ob.name.error') : ''}
+                  </div>
                 </div>
-              </>
-            ) : (
-              <>
-                <h1 className="disp text-3xl sm:text-4xl">Choose your study style.</h1>
-                <p className="text-sm mt-2" style={{ color: 'var(--muted)' }}>
-                  You can always change this later in Settings.
-                </p>
-                <div className="grid sm:grid-cols-3 gap-3 mt-7" role="radiogroup" aria-label="Study style">
-                  {OB_STYLES.map(({ id, title, focusTime, breakTime, description }) => {
-                    const isSelected = style === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        onClick={() => setStyle(id)}
-                        className="text-left rounded-2xl p-4 transition relative"
-                        style={{
-                          background: isSelected ? 'rgba(169,189,79,.12)' : 'rgba(21,11,18,.5)',
-                          border: '1px solid ' + (isSelected ? 'var(--lime)' : 'var(--line)'),
-                          boxShadow: isSelected ? '0 0 26px rgba(169,189,79,.28)' : 'none',
-                        }}
-                      >
-                        <div className="disp text-xl" style={{ color: isSelected ? 'var(--lime)' : 'var(--cream)' }}>
-                          {title}
-                        </div>
-                        <div className="text-sm mt-3">{focusTime}</div>
-                        <div className="text-sm" style={{ color: 'var(--muted)' }}>
-                          {breakTime}
-                        </div>
-                        <div className="text-xs mt-3 leading-relaxed" style={{ color: 'var(--muted)' }}>
-                          {description}
-                        </div>
-                        {picks.length > 0 && id === suggested && (
-                          <div className="text-[10px] mt-3 font-semibold" style={{ color: 'var(--lime)' }}>
-                            Suggested for you
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
+              </StepCard>
+            </form>
+          )}
+
+          {step > TOTAL_STEPS && (
+            <StepCard key="done" title={t('ob.ready.title', { catName: trimmedName })} description={t('ob.ready.text', { rhythm: t(`rhythm.${style}`) })}>
+              <div className="w-48 mx-auto">
+                <div className="cat-stage">
+                  <Cat3D base="Idle" reaction={happy} framing="portrait" />
                 </div>
-                <div className="flex items-center justify-between mt-8">
-                  <button className="pill px-6 py-3 text-sm" onClick={() => setStep(1)}>
-                    Back
-                  </button>
-                  <button className="lime px-8 py-3 text-sm" onClick={finish}>
-                    Continue
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </main>
-      )}
+              </div>
+              <button className="lime px-8 py-3 text-sm mt-8 mx-auto" onClick={done} data-cy="ob-start">
+                {t('ob.start')}
+              </button>
+            </StepCard>
+          )}
+        </div>
+      </main>
     </>
   );
 }
