@@ -1,9 +1,9 @@
-import React from 'react';
-
-export default function Cat({ mood = "rest", onPet }) {
-  const awake = mood !== "rest";
+// draw the flat 2D cat: only a fallback when the browser has no WebGL or the 3D model cannot load
+// (see cat3d/Cat3D.jsx); the stage around it already names the cat for screen readers, so the picture itself is hidden
+export default function Cat({ mood = 'rest' }) {
+  const awake = mood !== 'rest';
   return (
-    <svg viewBox="0 0 200 190" className="w-full h-full" onClick={onPet} style={{ cursor: "pointer" }} role="img" aria-label="Laci the cat">
+    <svg viewBox="0 0 200 190" className="w-full h-full" aria-hidden="true">
       <ellipse cx="100" cy="176" rx="62" ry="8" fill="#000" opacity=".35" />
       <g className="breathe">
         <path className="tail" d="M146 156c36 2 42-34 20-48" stroke="#cfc9b4" strokeWidth="13" strokeLinecap="round" fill="none" />
@@ -14,6 +14,7 @@ export default function Cat({ mood = "rest", onPet }) {
         <path d="M72 54l1-16 12 10zM128 54l-1-16-12 10z" fill="#b98c8c" />
         <ellipse cx="100" cy="82" rx="42" ry="35" fill="#cfc9b4" />
         <path d="M84 52l3 10M100 48v11M116 52l-3 10" stroke="#8f8a6e" strokeWidth="3" strokeLinecap="round" />
+        {/* draw open eyes when awake, closed curves when resting */}
         {awake ? (
           <g fill="#1d1a0c">
             <ellipse cx="84" cy="84" rx="6" ry="8" />
@@ -33,10 +34,11 @@ export default function Cat({ mood = "rest", onPet }) {
         <ellipse cx="72" cy="98" rx="8" ry="5" fill="#b98c8c" opacity=".35" />
         <ellipse cx="128" cy="98" rx="8" ry="5" fill="#b98c8c" opacity=".35" />
       </g>
+      {/* draw the sleeping cat's "z z" */}
       {!awake && (
         <g fill="#a9bd4f" className="disp">
           <text className="zz" x="140" y="48" fontSize="20">z</text>
-          <text className="zz" style={{ animationDelay: "1s" }} x="154" y="34" fontSize="15">z</text>
+          <text className="zz" style={{ animationDelay: '1s' }} x="154" y="34" fontSize="15">z</text>
         </g>
       )}
     </svg>
