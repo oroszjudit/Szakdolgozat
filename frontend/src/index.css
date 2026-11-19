@@ -1,78 +1,82 @@
+/* Fonts (Google Fonts, SIL Open Font License): Bricolage Grotesque for headings, DM Sans for text,
+   Bagel Fat One only for the big CATSLOCK logo on the landing page. Must stay above the tailwind import. */
+@import url("https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap");
 @import "tailwindcss";
 
+/*
+  Readability: the small Tailwind text sizes are larger app-wide, so hints,
+  labels and descriptions stay legible on the dark background:
+  text-xs 12 → 14 px, text-sm 14 → 16 px, text-base 16 → 17 px.
+  (Muted text is also brighter, see ThemeProvider.)
+*/
+@theme {
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+}
+
+/*
+  Fallback values only. ThemeProvider overwrites these on <html> at runtime.
+  Legacy names (--lime, --cream, --card...) are aliased to the new semantic
+  tokens so existing components keep working while they are migrated.
+*/
 :root {
-  --bg: #150b12;
-  --card: #1e111a;
-  --line: #3b2c2b;
-  --lime: #a9bd4f;
-  --cream: #d6d1c0;
-  --olive: #7d7a3e;
-  --muted: #a5a06a;
-  --ink: #1d1a0c;
+  --bg: #140a15;
+  --surface: #1e0f20;
+  --surface-raised: #2c142e;
+  --line: #45173e;
+  --text: #f8fee0;
+  --text-body: #d6c4d3;
+  --muted: #aa96a7;
+  --accent: #a6c433;
+  --accent-ink: #120713;
+
+  /* legacy aliases */
+  --lime: var(--accent);
+  --cream: var(--text-body);
+  --card: var(--surface);
+  --ink: var(--accent-ink);
+
+  color-scheme: dark;
   box-sizing: border-box;
 }
 
 html, body {
   margin: 0;
   background: var(--bg);
-  color: var(--cream);
-  font-family: Inter, system-ui, sans-serif;
+  color: var(--text-body);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-optical-sizing: auto;
+  transition: background-color .6s ease, color .6s ease;
 }
 
 .disp {
-  font-family: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
-  letter-spacing: .04em;
+  font-family: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  font-optical-sizing: auto; /* big sizes get the tighter, more characterful display cut */
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums; /* timer digits keep their width, so the clock never jiggles */
+}
+
+/* The big CATSLOCK on the landing page: a chunkier, more playful logo face. */
+.hero-title.disp {
+  font-family: 'Bagel Fat One', 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 400; /* Bagel has a single, already very bold weight */
 }
 
 .card {
-  background: rgba(30, 17, 26, .68);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
   backdrop-filter: blur(8px);
   border: 1px solid var(--line);
   border-radius: 22px;
 }
 
-.aur {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.aur i {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
-  opacity: .42;
-}
-
-@keyframes d1 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(14vw, 9vh) scale(1.25); }
-}
-@keyframes d2 {
-  0%, 100% { transform: translate(0, 0) scale(1.1); }
-  50% { transform: translate(-12vw, -8vh) scale(.9); }
-}
-@keyframes d3 {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(10vw, -12vh) scale(1.2); }
-}
-
-.blob {
-  animation: morph var(--sp, 16s) ease-in-out infinite;
-}
-
-@keyframes morph {
-  0%, 100% { border-radius: 60% 40% 55% 45%/55% 60% 40% 45%; }
-  25% { border-radius: 42% 58% 38% 62%/60% 40% 60% 40%; }
-  50% { border-radius: 55% 45% 62% 38%/42% 55% 45% 58%; }
-  75% { border-radius: 38% 62% 48% 52%/52% 38% 62% 48%; }
-}
-
 .lime {
-  background: var(--lime);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
   border-radius: 999px;
   transition: filter .15s, transform .15s;
@@ -87,9 +91,9 @@ html, body {
   color: var(--muted);
 }
 .pill.on {
-  background: var(--lime);
-  color: var(--ink);
-  border-color: var(--lime);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
   font-weight: 600;
 }
 
@@ -100,72 +104,38 @@ html, body {
   pointer-events: none;
 }
 
-.breathe {
-  animation: br 4s ease-in-out infinite;
-  transform-origin: 50% 90%;
-}
-@keyframes br { 50% { transform: scale(1.025, 1.04); } }
-
-.tail {
-  animation: tl 3s ease-in-out infinite;
-  transform-origin: 150px 150px;
-}
-@keyframes tl { 50% { transform: rotate(9deg); } }
-
-.zz {
-  animation: zz 3s ease-in infinite;
-}
-@keyframes zz {
-  0% { opacity: 0; transform: translate(0, 6px); }
-  40% { opacity: 1; }
-  100% { opacity: 0; transform: translate(8px, -14px); }
-}
-
 .fld:focus-within {
-  border-color: var(--lime) !important;
-  box-shadow: 0 0 0 3px rgba(169, 189, 79, .15);
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
-.fadeup {
-  animation: fu .55s ease both;
-}
+.fadeup { animation: fu .55s ease both; }
 @keyframes fu {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
 
-.gc {
-  position: relative;
-  overflow: hidden;
-  transition: border-color .3s, transform .3s;
+.blob { animation: morph var(--sp, 16s) ease-in-out infinite; }
+@keyframes morph {
+  0%, 100% { border-radius: 60% 40% 55% 45%/55% 60% 40% 45%; }
+  25% { border-radius: 42% 58% 38% 62%/60% 40% 60% 40%; }
+  50% { border-radius: 55% 45% 62% 38%/42% 55% 45% 58%; }
+  75% { border-radius: 38% 62% 48% 52%/52% 38% 62% 48%; }
 }
-.gc:hover {
-  border-color: rgba(169, 189, 79, .55);
-  transform: translateY(-2px);
-}
+
+.gc { position: relative; overflow: hidden; transition: border-color .3s, transform .3s; }
+.gc:hover { border-color: color-mix(in srgb, var(--accent) 55%, transparent); transform: translateY(-2px); }
 .gc .sheen {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .35s;
-  background: radial-gradient(190px circle at var(--mx, 50%) var(--my, 50%), rgba(169, 189, 79, .34), rgba(217, 164, 65, .15) 45%, transparent 72%);
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(190px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 34%, transparent), transparent 72%);
 }
 .gc:hover .sheen { opacity: 1; }
 
 .rip {
-  position: absolute;
-  width: 20px;
-  height: 20px;
-  margin: -10px 0 0 -10px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(196, 212, 106, .7);
-  pointer-events: none;
-  animation: rp .9s ease-out forwards;
+  position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  pointer-events: none; animation: rp .9s ease-out forwards;
 }
 @keyframes rp { to { transform: scale(14); opacity: 0; } }
 
-button:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 3px;
-}
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

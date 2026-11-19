@@ -1,0 +1,51 @@
+/*
+ * App-wide typography rules, loaded after index.css (imported in App.jsx).
+ *
+ * 1. The CATSLOCK wordmark (navigation bar, sign-in window) uses the same
+ *    logo face as the big title on the landing page: Bagel Fat One.
+ *    Only for the wordmark: the face has no Hungarian ő / ű, so headings
+ *    with Hungarian text keep Bricolage Grotesque (the .disp face).
+ * 2. Main action buttons have upper-case labels in the heading face
+ *    (Bricolage Grotesque). Choice pills (modes, subjects, tabs) stay as
+ *    they are, so they remain easy to read.
+ */
+
+.brand {
+  font-family: 'Bagel Fat One', 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 400; /* the face has a single, already heavy weight */
+  letter-spacing: 0.04em;
+}
+
+.lime,
+.solid-pill,
+.btn-caps {
+  font-family: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif; /* same face as the headings */
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/*
+ * 3. Tracks, empty slots and rest blocks (progress bars, the landing timer
+ *    preview, mood cards...). Dark themes darken their background for these;
+ *    light themes set their own --slot in softThemes.js, so it is not grey.
+ */
+:root {
+  --slot: color-mix(in srgb, var(--bg) 80%, #000);
+}
+
+/*
+ * 4. Modals: the title keeps room on its right for the × button, so it can
+ *    sit at the very top (as in every modal) without the button covering it.
+ */
+.modal-card h2 {
+  padding-right: 4rem; /* room for the 44px close button */
+}
+
+/*
+ * 5. Readability everywhere: the smallest text size is a little bigger
+ *    (Tailwind text-xs: 14 px -> 15 px). Muted text is also lighter on dark
+ *    themes (ThemeProvider mixes it 40% towards the main text colour).
+ */
+:root {
+  --text-xs: 0.9375rem;
+}
