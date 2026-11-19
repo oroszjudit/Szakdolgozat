@@ -1,0 +1,6 @@
+{
+  "admin": { "email": "admin@catslock.test", "password": "Admin12345" },
+  "valid": { "name": "Teszt Elek", "password": "macska123" },
+  "weakPassword": "abc",
+  "wrongPassword": "rosszjelszo1"
+}
