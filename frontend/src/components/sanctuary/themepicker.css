@@ -1,0 +1,90 @@
+/* ---------- Theme cards filled with the theme's own liquid colours (ThemePicker.jsx) ---------- */
+
+.theme-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 7.5rem;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: left;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+button.theme-card { cursor: pointer; }
+button.theme-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.28); }
+button.theme-card:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+
+/* A soft glossy light from the top-left corner. */
+.theme-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 50%);
+}
+
+.theme-card--selected {
+  border: 2px solid var(--lime);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--lime) 30%, transparent);
+}
+
+/* The liquid: blurred blobs drifting slowly. */
+.theme-liquid { position: absolute; inset: 0; }
+.theme-liquid i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(22px);
+  animation: theme-drift 14s ease-in-out infinite alternate;
+}
+.theme-liquid i:nth-child(2) { animation-duration: 11s; animation-delay: -4s; }
+.theme-liquid i:nth-child(3) { animation-duration: 17s; animation-delay: -8s; }
+@keyframes theme-drift {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(12%, -8%) scale(1.08); }
+  100% { transform: translate(-10%, 10%) scale(0.94); }
+}
+
+.theme-card__check {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lime);
+  color: var(--ink);
+}
+
+/* Locked: darker towards the bottom, so the light text is always readable. */
+.theme-card__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 8, 16, 0.25), rgba(15, 8, 16, 0.75));
+}
+.theme-card__corner {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 2;
+  color: #efe4ec;
+}
+.theme-card__how {
+  position: absolute;
+  left: 1rem;
+  right: 2.5rem;
+  bottom: 0.85rem;
+  z-index: 2;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  color: #f3e9f0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-liquid i { animation: none; }
+  .theme-card { transition: none; }
+}

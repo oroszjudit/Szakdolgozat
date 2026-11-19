@@ -1,0 +1,102 @@
+/* Companion stage: the cat placeholder with the items it wears. */
+
+.cat-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 200 / 190;
+  isolation: isolate;
+  transition: transform 0.3s ease;
+}
+
+.cat-stage__glow {
+  position: absolute;
+  inset: 10% 5% 0;
+  border-radius: 50%;
+  background: var(--olive);
+  opacity: 0.35;
+  filter: blur(50px);
+  z-index: -1;
+}
+
+.cat-stage__cat {
+  position: absolute;
+  inset: 0;
+}
+
+/* Worn items, positioned on the placeholder cat (head, neck, left ear). */
+.cat-stage__item {
+  position: absolute;
+  height: auto;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+
+.cat-stage__item--head {
+  top: 4%;
+  left: 50%;
+  width: 40%;
+  translate: -50% 0;
+}
+
+.cat-stage__item--neck {
+  top: 52%;
+  left: 50%;
+  width: 20%;
+  translate: -50% 0;
+}
+
+.cat-stage__item--ears {
+  top: 17%;
+  left: 28%;
+  width: 11%;
+}
+
+/* ---------- Feeding ---------- */
+
+/* A fish is being dragged: the cat glows in the accent colour and leans in. */
+.cat-stage--expecting { transform: scale(1.04); }
+.cat-stage--expecting .cat-stage__glow {
+  background: var(--lime);
+  opacity: 0.35;
+}
+
+/* Hearts float up after a feed. */
+.cat-stage__hearts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cat-stage__heart {
+  position: absolute;
+  top: 30%;
+  left: calc(38% + var(--i) * 12%);
+  width: 12%;
+  height: auto;
+  color: var(--lime);
+  fill: var(--lime);
+  animation: heart-float 1.4s ease-out both;
+  animation-delay: calc(var(--i) * 0.15s);
+}
+
+@keyframes heart-float {
+  from { opacity: 0; transform: translateY(20%) scale(0.6); }
+  25% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-180%) scale(1.1); }
+}
+
+.feed-fish { cursor: grab; }
+.feed-fish:active { cursor: grabbing; }
+
+/* The dragged fish, following the pointer. */
+.feed-ghost {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  transition: transform 0.15s ease;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-stage__heart { animation: none; opacity: 0; }
+  .cat-stage, .feed-ghost { transition: none; }
+}
