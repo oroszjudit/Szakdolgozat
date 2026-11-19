@@ -1,0 +1,9 @@
+/* Informational feature cards: subtle border highlight only (not clickable). */
+.feature-card {
+  border: 1px solid var(--line);
+  transition: border-color 0.3s;
+}
+
+.feature-card:hover {
+  border-color: color-mix(in srgb, var(--lime) 45%, transparent);
+}

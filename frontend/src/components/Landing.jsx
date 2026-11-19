@@ -1,205 +1,489 @@
-import React, { useState, useRef } from 'react';
-import Cat from './Cat';
-import { Liquid } from './Liquid';
+import { useState } from 'react';
+import { formatDuration } from '../lib/stats';
+import { BookOpen, CloudRain, Fish, Flame, Frown, Heart, Moon, Smile } from 'lucide-react';
+import Cat3D from './cat3d/Cat3D';
+import { FluidBackground, FluidCard } from './fluid';
+import { ITEMS } from './sanctuary/items';
+import ItemIcon from './sanctuary/ItemIcon';
+import { MOOD_CLIPS } from './cat3d/catAnimation';
+import { Reveal, SplitText, useReveal, useScrollProgress } from '../motion';
+import { useI18n } from '../i18n';
+import { MOOD_KEYS } from '../lib/mood';
+import { DEFAULT_CAT_NAME } from '../lib/defaults';
+import { PRESET_MODES } from './timer/timerModes';
+import { pillStyle } from './ui/styles';
+import { playPurr } from '../lib/alerts';
+import './landing.css';
+import './landing-rewards.css';
 
-function GlowCard({ t, d }) {
-  const ref = useRef();
-  const [rp, setRp] = useState(null);
-  const pos = e => {
-    const r = ref.current.getBoundingClientRect();
-    return [e.clientX - r.left, e.clientY - r.top];
-  };
-  const move = e => {
-    const [x, y] = pos(e);
-    ref.current.style.setProperty("--mx", x + "px");
-    ref.current.style.setProperty("--my", y + "px");
-  };
-  const enter = e => {
-    const [x, y] = pos(e);
-    setRp({ x, y, k: Date.now() });
-    move(e);
-  };
+// take the colours from the active theme, so switching the theme also changes the landing page
+const PALETTE = {
+  void: 'var(--bg)',
+  card: 'var(--card)',
+  border: 'var(--line)',
+  slot: 'var(--slot)', // see styles/overrides.css and softThemes.js
+  textHeading: 'var(--text)',
+  textBody: 'var(--cream)',
+  textMuted: 'var(--muted)',
+  olive: 'var(--olive)',
+  lime: 'var(--lime)',
+  ink: 'var(--ink)',
+};
+
+const limeGlow = amount => `color-mix(in srgb, var(--lime) ${amount}%, transparent)`;
+
+// draw the accessory previews in one neutral colour (white on dark themes, dark on light ones)
+const PREVIEW_ICON_COLOR = 'var(--text)';
+
+// let the landing cat sit (Idle) and answer clicks with a short reaction;
+// the clips take turns, so clicking again shows something new
+// (clip names as in cat.glb, see cat3d/catAnimation.js)
+const CLICK_REACTIONS = ['Happy', 'Wave', 'Happy', 'Confused']; // the first click is a happy one (with a purr)
+
+// show example meters next to the cat (a demo, so clicks do not change them)
+const EXAMPLE_DESIRE = 90;
+const EXAMPLE_FULLNESS = 70;
+
+// give each mood state an icon for the cards next to the cat
+const MOOD_ICONS = { happy: Smile, content: Heart, sleepy: Moon, sad: CloudRain, sulky: Frown };
+
+// play every clip on the landing cat in at most this long, so the moods keep the same pace
+const LANDING_CLIP_SECONDS = 3.5;
+
+// act out a mood card on the landing cat: the lasting moods (sleepy, sad, sulky)
+// become its pose until the next click; the good ones have no pose of
+// their own (Idle), so they play a short reaction instead
+const MOOD_DEMO = {
+  happy: { base: 'Idle', reaction: 'Happy' },
+  content: { base: 'Idle', reaction: 'Wave' },
+  sleepy: { base: MOOD_CLIPS.sleepy },
+  sad: { base: MOOD_CLIPS.sad },
+  sulky: { base: MOOD_CLIPS.sulky },
+};
+
+// list the mood states the cat can be in and what leads to each, as small cards side
+// by side; clicking one shows that mood on the cat (onShow)
+function MoodList({ onShow }) {
+  const { t } = useI18n();
   return (
-    <div ref={ref} onMouseMove={move} onMouseEnter={enter} className="gc card p-5" style={{ borderRadius: 16 }}>
-      <div className="sheen" />
-      {rp && <span key={rp.k} className="rip" style={{ left: rp.x, top: rp.y }} />}
-      <div className="relative">
-        <div className="text-sm font-semibold" style={{ color: "var(--lime)" }}>{t}</div>
-        <p className="text-xs mt-3 leading-relaxed">{d}</p>
+    <Reveal as="ul" variant="stagger" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+      {MOOD_KEYS.map((key, i) => {
+        const Icon = MOOD_ICONS[key];
+        return (
+          <li key={key} style={{ '--i': i }}>
+            <button
+              type="button"
+              onClick={() => onShow(key)}
+              data-cy={`landing-mood-${key}`}
+              className="mood-card w-full h-full flex flex-col items-center text-center gap-1.5 rounded-2xl px-3 py-3.5"
+              style={{ background: PALETTE.slot, border: `1px solid ${PALETTE.border}` }}
+              aria-label={t('landing.mood.show', { mood: t(`mood.${key}`) })}
+            >
+              <Icon className="w-5 h-5" style={{ color: PALETTE.lime }} />
+              <span className="text-sm sm:text-base font-semibold" style={{ color: PALETTE.textHeading }}>{t(`mood.${key}`)}</span>
+              <span className="text-xs sm:text-sm leading-snug" style={{ color: PALETTE.textMuted }}>{t(`landing.mood.${key}`)}</span>
+            </button>
+          </li>
+        );
+      })}
+    </Reveal>
+  );
+}
+
+// show an informational card: not clickable, so only a subtle border highlight on hover
+function FeatureCard({ title, description }) {
+  return (
+    <div className="feature-card card h-full p-6 sm:p-7 flex flex-col" style={{ borderRadius: 24, background: PALETTE.card, boxShadow: '0 12px 32px -8px rgba(0, 0, 0, 0.55)' }}>
+      <div className="text-base font-semibold tracking-wide" style={{ color: PALETTE.lime }}>
+        {title}
+      </div>
+      <p className="text-sm sm:text-base mt-3 leading-relaxed" style={{ color: PALETTE.textBody }}>
+        {description}
+      </p>
+    </div>
+  );
+}
+
+// fill the example mood bar from 0 the first time it scrolls into view
+function ExampleMeter({ label, value, icon }) {
+  const [ref, visible] = useReveal();
+  return (
+    <div ref={ref}>
+      <div className="flex justify-between text-sm sm:text-base mb-2" style={{ color: PALETTE.textBody }}>
+        <span className="flex items-center gap-1.5">{icon} {label}</span>
+        <span className="font-medium" style={{ color: PALETTE.textHeading }}>{Math.round(value)}%</span>
+      </div>
+      <div className="h-2.5 rounded-full overflow-hidden" style={{ background: PALETTE.slot }}>
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{
+            width: `${visible ? value : 0}%`,
+            background: `linear-gradient(90deg, ${PALETTE.olive}, ${PALETTE.lime})`,
+            boxShadow: `0 0 12px ${limeGlow(35)}`,
+            transitionDuration: '1.2s',
+            transitionTimingFunction: 'var(--ease-out)',
+          }}
+        />
       </div>
     </div>
   );
 }
 
-const Bar = ({ label, val, icon }) => (
-  <div>
-    <div className="flex justify-between text-xs mb-1.5" style={{ color: "var(--muted)" }}>
-      <span>{icon} {label}</span>
-      <span>{Math.round(val)}%</span>
-    </div>
-    <div className="h-2.5 rounded-full" style={{ background: "#2a1a24" }}>
-      <div className="h-full rounded-full transition-all duration-500" style={{ width: val + "%", background: "linear-gradient(90deg,#7d7a3e,#a9bd4f)" }} />
-    </div>
-  </div>
-);
-
-const Section = ({ title, sub, children }) => (
-  <section className="max-w-6xl mx-auto px-4 sm:px-6 mt-24">
-    <h2 className="disp text-3xl sm:text-4xl" style={{ color: "var(--cream)" }}>{title}</h2>
-    <p className="mt-2 mb-8 max-w-xl text-sm leading-relaxed" style={{ color: "var(--muted)" }}>{sub}</p>
-    {children}
+// build a landing section: the heading slides up from a mask, then the text, then the content
+const Section = ({ title, subtitle, children }) => (
+  <section className="mx-auto mt-28 px-4" style={{ width: 'min(96vw, 1680px)' }}>
+    <Reveal as="h2" variant="mask" className="disp text-3xl sm:text-4xl tracking-tight" style={{ color: PALETTE.textHeading }}>
+      {title}
+    </Reveal>
+    <Reveal as="p" variant="fade" delay={150} className="mt-2 mb-8 text-base sm:text-lg leading-relaxed" style={{ color: PALETTE.textBody }}>
+      {subtitle}
+    </Reveal>
+    <Reveal delay={250}>{children}</Reveal>
   </section>
 );
 
-const STYLES = {
-  Pomodoro: { blurb: "Short, steady sprints with built-in rests. Good when a topic feels big and you need to start.", seg: [[25, 1], [5, 0], [25, 1], [5, 0], [25, 1], [5, 0], [25, 1], [15, 0]], note: "4 rounds, then a 15 min break" },
-  "Deep Work": { blurb: "One long block with a single short pause. Made for proofs, writing and debugging.", seg: [[50, 1], [10, 0]], note: "50 min focus, 10 min rest" },
-  Flow: { blurb: "No fixed clock. Laci tracks your pace and only nudges you when you start to fade.", seg: [[70, 1], [8, 0], [40, 1]], note: "Open-ended, adapts to you" },
+// fill the timer preview's segments one after another when it scrolls into view
+function SegmentTrack({ styleKey, segments, totalMinutes, unit }) {
+  const [ref, visible] = useReveal();
+  return (
+    <div ref={ref} className={`seg-track flex gap-2 h-14 ${visible ? 'is-visible' : ''}`}>
+      {segments.map((seg, idx) => (
+        <div
+          key={`${styleKey}-${idx}`} // new key per style, so switching style replays the fill
+          className="seg rounded-xl flex items-center justify-center text-xs font-semibold"
+          style={{
+            '--i': idx,
+            flex: seg.minutes / totalMinutes,
+            background: seg.isFocus ? PALETTE.lime : PALETTE.slot,
+            color: seg.isFocus ? PALETTE.ink : PALETTE.textMuted,
+            border: seg.isFocus ? 'none' : `1px solid ${PALETTE.border}`,
+          }}
+        >
+          {seg.minutes}{unit}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// add a small "Example" tag, so visitors know the numbers are not theirs
+const ExampleTag = ({ label }) => (
+  <span className="text-xs uppercase tracking-widest px-2 py-0.5 rounded-full" style={{ border: `1px solid ${PALETTE.border}`, color: PALETTE.textMuted }}>
+    {label}
+  </span>
+);
+
+// build one reward card with the same structure in all three, so the titles line up at the
+// top, the pictures share the middle, and the texts line up at the bottom
+function RewardCard({ kind, title, tag, text, children }) {
+  return (
+    <div className={`reward-card reward-${kind} card h-full p-6 sm:p-7 flex flex-col`} style={{ borderRadius: 24, background: PALETTE.card, border: `1px solid ${PALETTE.border}` }}>
+      <div className="flex items-center justify-between gap-2 min-h-[1.75rem]">
+        <div className="text-base sm:text-lg font-semibold" style={{ color: PALETTE.lime }}>{title}</div>
+        {tag}
+      </div>
+      <div className="flex-1 flex flex-col justify-center py-5">{children}</div>
+      <p className="text-sm sm:text-base leading-relaxed" style={{ color: PALETTE.textMuted }}>{text}</p>
+    </div>
+  );
+}
+
+// write a preset's focus and break minutes as "25/5" (from timerModes.js)
+const tagOf = mode => `${mode.focus}/${mode.break}`;
+
+// describe the timer previews (texts: landing.style.<id>, .text and .note in the dictionaries)
+const FOCUS_STYLES = {
+  pomodoro: {
+    tag: tagOf(PRESET_MODES.classic),
+    segments: [
+      { minutes: 25, isFocus: true },
+      { minutes: 5, isFocus: false },
+      { minutes: 25, isFocus: true },
+      { minutes: 5, isFocus: false },
+      { minutes: 25, isFocus: true },
+      { minutes: 5, isFocus: false },
+      { minutes: 25, isFocus: true },
+      { minutes: 15, isFocus: false },
+    ],
+  },
+  focused: {
+    tag: tagOf(PRESET_MODES.focused),
+    segments: [
+      { minutes: 45, isFocus: true },
+      { minutes: 10, isFocus: false },
+      { minutes: 45, isFocus: true },
+      { minutes: 10, isFocus: false },
+    ],
+  },
+  deep: {
+    tag: tagOf(PRESET_MODES.deep),
+    segments: [
+      { minutes: 90, isFocus: true },
+      { minutes: 15, isFocus: false },
+    ],
+  },
+  flow: {
+    segments: [
+      { minutes: 70, isFocus: true },
+      { minutes: 8, isFocus: false },
+      { minutes: 40, isFocus: true },
+    ],
+  },
+  custom: {
+    // show only an example here: the user sets their own lengths
+    segments: [
+      { minutes: 30, isFocus: true },
+      { minutes: 5, isFocus: false },
+      { minutes: 30, isFocus: true },
+      { minutes: 5, isFocus: false },
+    ],
+  },
 };
 
-export default function Landing({ go }) {
-  const [style, setStyle] = useState("Pomodoro");
-  const [pets, setPets] = useState(0);
-  const [quiet, setQuiet] = useState(true);
-  const s = STYLES[style];
-  const tot = s.seg.reduce((a, b) => a + b[0], 0);
+// list the feature cards (texts: landing.feature.<id> and .text in the dictionaries)
+const FEATURE_CARDS = ['personal', 'companion', 'progress'];
+
+const WEEK_DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const EXAMPLE_STREAK_DAYS = 5;
+const PREVIEW_ITEMS = ITEMS.slice(0, 3); // show the cheapest unlocks, from the real catalogue
+
+// show the landing page
+//
+// props
+// - go        called by the call-to-action buttons
+// - ctaLabel  button text ("Get started", or "Open Catslock" when signed in)
+// - catName   the companion's name (Kuglóf until the user names their own)
+export default function Landing({ go, ctaLabel, catName = DEFAULT_CAT_NAME, purr = true, fur = 'black' }) {
+  const { t } = useI18n();
+  const [selectedStyle, setSelectedStyle] = useState('pomodoro');
+  const [clicks, setClicks] = useState(0); // only picks the next reaction, not shown
+  const [catBase, setCatBase] = useState('Idle');
+  const [catReaction, setCatReaction] = useState(null);
+  const play = name => setCatReaction({ name, id: `landing-${Date.now()}` });
+
+  // make the clicked cat sit up again and play the next reaction; the meters stay as they are
+  const petCat = () => {
+    setCatBase('Idle');
+    const reaction = CLICK_REACTIONS[clicks % CLICK_REACTIONS.length];
+    play(reaction);
+    if (purr && reaction === 'Happy') playPurr('petted'); // purr when the click makes it happy
+    setClicks(c => c + 1);
+  };
+
+  // show the clicked mood card's mood on the cat right away; stop a reaction that is
+  // still playing (e.g. a wave) with play(null), so it never runs into the next mood
+  const showMood = key => {
+    const demo = MOOD_DEMO[key];
+    setCatBase(demo.base);
+    play(demo.reaction || null);
+  };
+
+  const heroRef = useScrollProgress(); // let the hero react to scrolling (see .hero-scroll in motion.css)
+  const activeStyle = FOCUS_STYLES[selectedStyle];
+  const totalMinutes = activeStyle.segments.reduce((acc, seg) => acc + seg.minutes, 0);
+
+  const ctaButton = (
+    <button
+      className="btn-caps relative z-10 px-9 py-3.5 text-sm sm:text-base font-semibold rounded-full transition-transform duration-300 hover:scale-105"
+      style={{ background: PALETTE.lime, color: PALETTE.ink, boxShadow: `0 8px 24px ${limeGlow(35)}` }}
+      onClick={go}
+      data-cy="landing-cta"
+    >
+      {ctaLabel || t('nav.getStarted')}
+    </button>
+  );
 
   return (
-    <div className="pb-32">
-      <header className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="relative overflow-hidden card flex flex-col items-center justify-center text-center px-6 py-28 sm:py-40" style={{ borderRadius: 28, background: "rgba(21,11,18,.35)" }}>
-          <Liquid />
-          <h1 className="disp relative text-6xl sm:text-8xl md:text-9xl" style={{ color: "var(--cream)", letterSpacing: ".08em" }}>CATSLOCK</h1>
-          <p className="relative mt-8 max-w-xl text-base sm:text-lg" style={{ color: "#b7c05c" }}>A personal study environment that adapts to you, with a virtual companion that grows alongside your progress.</p>
-          <button className="lime relative mt-8 px-7 py-3 text-sm" onClick={go}>Get started</button>
+    <div className="pb-16" style={{ background: PALETTE.void, color: PALETTE.textBody }}>
+      {/* hero */}
+      <header className="mx-auto pt-6" style={{ width: 'min(96vw, 1680px)' }}>
+        <div
+          ref={heroRef}
+          className="hero-scroll relative overflow-hidden flex flex-col items-center justify-center text-center px-6 py-20 sm:py-28"
+          style={{ borderRadius: 32, border: `1px solid ${PALETTE.border}`, boxShadow: '0 28px 70px rgba(0, 0, 0, 0.65)', minHeight: '68vh' }}
+        >
+          <FluidBackground rounded curtain={0.45} />
+
+          {/* bring the letters in one by one; on scroll the word drifts up, opens out and fades */}
+          <h1
+            className="hero-title disp relative z-10 text-6xl sm:text-8xl md:text-9xl lg:text-[10.5rem] select-none leading-none drop-shadow-2xl"
+            style={{ color: PALETTE.textHeading }}
+          >
+            <SplitText text="CATSLOCK" />
+          </h1>
+
+          <div className="hero-fade relative z-10 flex flex-col items-center">
+            <p className="hero-intro mt-6 sm:mt-8 mb-8 sm:mb-10 max-w-2xl text-base sm:text-lg leading-relaxed drop-shadow" style={{ color: PALETTE.textBody, '--delay': '700ms' }}>
+              {t('landing.hero')}
+            </p>
+            <div className="hero-intro" style={{ '--delay': '900ms' }}>
+              {ctaButton}
+            </div>
+          </div>
         </div>
-        <div className="grid sm:grid-cols-3 gap-4 mt-8">
-          {[
-            ["Personalized focus", "Sessions tailored to your subject, preferences and past study patterns."],
-            ["Study companion", "A virtual cat that reacts to your progress and keeps you company through every session."],
-            ["Progress that rewards", "Streaks, achievements and clear insights that make improvement visible."]
-          ].map(([t, d]) => <GlowCard key={t} t={t} d={d} />)}
-        </div>
+
+        {/* show the feature cards (informational, not clickable) */}
+        <Reveal variant="stagger" className="grid sm:grid-cols-3 gap-5 mt-5">
+          {FEATURE_CARDS.map((id, i) => (
+            <div key={id} className="h-full" style={{ '--i': i }}>
+              <FeatureCard title={t(`landing.feature.${id}`)} description={t(`landing.feature.${id}.text`)} />
+            </div>
+          ))}
+        </Reveal>
       </header>
 
-      <Section title="Timers that match how you learn" sub="Pick a rhythm. You can switch any time without losing your session.">
-        <div className="grid lg:grid-cols-[1fr_1.4fr] gap-4">
-          <div className="flex lg:flex-col gap-3 overflow-x-auto">
-            {Object.keys(STYLES).map(k => (
-              <button key={k} onClick={() => setStyle(k)} className="card p-5 text-left flex-1 min-w-[150px]" style={style === k ? { borderColor: "var(--lime)", background: "#242013" } : {}}>
-                <div className="disp text-xl" style={{ color: style === k ? "var(--lime)" : "var(--cream)" }}>{k}</div>
-                <div className="text-xs mt-1" style={{ color: "var(--muted)" }}>{STYLES[k].note}</div>
-              </button>
-            ))}
-          </div>
-          <div className="card p-6 sm:p-8 flex flex-col justify-between gap-8">
-            <p className="text-sm leading-relaxed max-w-md">{s.blurb}</p>
-            <div>
-              <div className="flex gap-1.5 h-12">
-                {s.seg.map(([m, f], i) => (
-                  <div key={style + i} className="rounded-xl flex items-center justify-center text-[11px] font-semibold transition-all" style={{ flex: m / tot, background: f ? "var(--lime)" : "#2c1d27", color: f ? "var(--ink)" : "var(--muted)" }}>
-                    {m}m
-                  </div>
-                ))}
-              </div>
-              <div className="flex gap-4 mt-3 text-xs" style={{ color: "var(--muted)" }}>
-                <span><span style={{ color: "var(--lime)" }}>■</span> Focus</span>
-                <span>■ Rest</span>
-              </div>
-            </div>
-          </div>
+      {/* timers */}
+      <Section title={t('landing.timers')} subtitle={t('landing.timers.text')}>
+        {/* show the same timer pills as on the Study page, sharing the full width of the card below; the chosen one is explained there */}
+        <div className="flex gap-2.5 overflow-x-auto pb-2" role="radiogroup" aria-label={t('landing.timers')}>
+          {Object.entries(FOCUS_STYLES).map(([styleKey, { tag }]) => {
+            const isSelected = selectedStyle === styleKey;
+            return (
+              <FluidCard
+                key={styleKey}
+                as="button"
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                selected={isSelected}
+                onClick={() => setSelectedStyle(styleKey)}
+                data-cy={`landing-style-${styleKey}`}
+                className="pill flex-1 min-w-max px-5 py-2.5 text-base text-center whitespace-nowrap"
+                style={pillStyle(isSelected)}
+                curtain={0.4}
+              >
+                {t(`landing.style.${styleKey}`)}
+                {tag && ` (${tag})`}
+              </FluidCard>
+            );
+          })}
         </div>
-      </Section>
 
-      <Section title="Meet Laci, your study cat" sub="She naps while you work, perks up when you start, and gets happier with every session you finish.">
-        <div className="grid md:grid-cols-[1.2fr_1fr] gap-4">
-          <div className="card relative overflow-hidden p-6 flex flex-col items-center" style={{ minHeight: 320 }}>
-            <div className="glow" style={{ width: 300, height: 220, top: 20, left: "25%", background: "#7d7a3e", opacity: .45 }} />
-            <div className="relative w-56 h-52">
-              <Cat mood={pets > 0 ? "awake" : "rest"} onPet={() => setPets(p => p + 1)} />
-            </div>
-            <div className="relative text-xs mt-2" style={{ color: "var(--muted)" }}>
-              {pets > 0 ? `Purr count: ${pets}. Laci is awake now.` : "Tap Laci to wake her up. Your 3D cat will live here."}
-            </div>
-          </div>
-          <div className="card p-6 flex flex-col gap-5 justify-center">
-            <Bar icon="🐟" label="Fullness" val={Math.min(100, 60 + pets * 4)} />
-            <Bar icon="💚" label="Happiness" val={Math.min(100, 70 + pets * 6)} />
-            <p className="text-xs leading-relaxed" style={{ color: "var(--muted)" }}>Her mood follows your habits: regular breaks keep her relaxed, long skipped sessions make her sleepy.</p>
-          </div>
-        </div>
-      </Section>
-
-      <Section title="Rewards that make progress visible" sub="Every focused block earns something small. Keep a streak going to unlock things for her sanctuary.">
-        <div className="grid md:grid-cols-3 gap-4">
-          <div className="card p-6">
-            <div className="text-sm font-semibold" style={{ color: "var(--lime)" }}>Treats</div>
-            <div className="flex gap-3 mt-5 text-3xl">
-              {["🐟", "🐟", "🥛", "🧶"].map((e, i) => (
-                <div key={i} className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: "#2a1a24" }}>{e}</div>
-              ))}
-            </div>
-            <p className="text-xs mt-4" style={{ color: "var(--muted)" }}>1 fish per finished focus session.</p>
-          </div>
-          <div className="card p-6">
-            <div className="text-sm font-semibold" style={{ color: "var(--lime)" }}>Streak: 5 days</div>
-            <div className="flex gap-2 mt-5">
-              {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-                <div key={i} className="flex-1 text-center">
-                  <div className="aspect-square rounded-full flex items-center justify-center text-sm" style={{ background: i < 5 ? "var(--lime)" : "#2a1a24" }}>{i < 5 ? "🔥" : ""}</div>
-                  <div className="text-[10px] mt-1.5" style={{ color: "var(--muted)" }}>{d}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="card p-6">
-            <div className="text-sm font-semibold" style={{ color: "var(--lime)" }}>Unlocks</div>
-            {[["Sunlit window", 80], ["Knit cushion", 45], ["Wizard hat", 10]].map(([n, p]) => (
-              <div key={n} className="mt-4">
-                <div className="flex justify-between text-xs mb-1.5">
-                  <span>{n}</span>
-                  <span style={{ color: "var(--muted)" }}>{p}%</span>
-                </div>
-                <div className="h-2 rounded-full" style={{ background: "#2a1a24" }}>
-                  <div className="h-full rounded-full" style={{ width: p + "%", background: "var(--lime)" }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Section>
-
-      <Section title="Healthy study hours" sub="Late nights add up. Catslock notices when you study in the small hours and helps you stop before it costs you tomorrow.">
-        <div className="card p-6 sm:p-8 grid md:grid-cols-[1.4fr_1fr] gap-8 items-center">
+        {/* let the "How it works" box follow its content in height, so nothing is left empty */}
+        <div data-cy="landing-style-info" className="card mt-5 px-7 sm:px-10 py-8 flex flex-col gap-6" style={{ borderRadius: 24, background: PALETTE.card, border: `1px solid ${PALETTE.border}` }}>
           <div>
-            <div className="grid grid-cols-12 gap-1.5">
-              {Array.from({ length: 24 }, (_, h) => {
-                const late = quiet && (h >= 0 && h < 5 || h === 23);
+            <h3 className="disp text-xl" style={{ color: PALETTE.lime }}>{t('landing.style.how')}</h3>
+            <div className="text-sm mt-1" style={{ color: PALETTE.textMuted }}>{t(`landing.style.${selectedStyle}.note`)}</div>
+          </div>
+          <p className="text-base sm:text-lg leading-relaxed" style={{ color: PALETTE.textBody }}>
+            {t(`landing.style.${selectedStyle}.text`)}
+          </p>
+          <div>
+            <SegmentTrack styleKey={selectedStyle} segments={activeStyle.segments} totalMinutes={totalMinutes} unit={t('landing.minUnit')} />
+            <div className="flex flex-wrap gap-6 mt-4 text-sm font-medium" style={{ color: PALETTE.textMuted }}>
+              <span className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-sm" style={{ background: PALETTE.lime }} /> {t('timer.focus')}
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-sm" style={{ background: PALETTE.slot, border: `1px solid ${PALETTE.border}` }} /> {t('landing.rest')}
+              </span>
+              {selectedStyle === 'custom' && <span className="italic">{t('landing.style.custom.example')}</span>}
+            </div>
+          </div>
+        </div>
+      </Section>
+
+      {/* companion */}
+      <Section
+        title={t('landing.companion', { catName })}
+        subtitle={t('landing.companion.text')}
+      >
+        {/* put the cat on the left and its mood next to it, in one card */}
+        <div
+          className="card relative overflow-hidden p-5 sm:p-8 grid md:grid-cols-[minmax(0,0.75fr)_minmax(0,2fr)] gap-6 md:gap-10 items-center"
+          style={{ borderRadius: 28, background: PALETTE.card, border: `1px solid ${PALETTE.border}` }}
+        >
+          <div className="relative flex flex-col items-center">
+            <div
+              className="glow pointer-events-none absolute"
+              style={{ width: 300, height: 220, background: `radial-gradient(circle, ${PALETTE.olive} 0%, ${PALETTE.border} 70%, transparent 100%)`, opacity: 0.35, filter: 'blur(30px)' }}
+            />
+            {/* let the cat sit and wait; every click plays a short reaction (wave, happy...). the box keeps its size; framing="close" brings the camera nearer, so the cat fills it */}
+            <button type="button" onClick={petCat} data-cy="landing-cat" className="relative w-60 sm:w-72 cursor-pointer rounded-3xl" aria-label={t('landing.tap', { catName })}>
+              <div className="cat-stage">
+                <Cat3D base={catBase} reaction={catReaction} fur={fur} framing="close" maxSeconds={LANDING_CLIP_SECONDS} />
+              </div>
+            </button>
+            <div className="relative text-sm sm:text-base mt-2 text-center" style={{ color: PALETTE.textBody }}>
+              {t('landing.tap', { catName })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-6">
+            <ExampleMeter icon={<BookOpen className="w-4 h-4" style={{ color: PALETTE.lime }} />} label={t('sanctuary.desire')} value={EXAMPLE_DESIRE} />
+            <ExampleMeter icon={<Fish className="w-4 h-4" style={{ color: PALETTE.lime }} />} label={t('sanctuary.fullness')} value={EXAMPLE_FULLNESS} />
+            <p className="text-base sm:text-lg leading-relaxed" style={{ color: PALETTE.textMuted }}>
+              {t('landing.mood.text')}
+            </p>
+            <MoodList onShow={showMood} />
+          </div>
+        </div>
+      </Section>
+
+      {/* show three reward cards with the same structure, so their texts line up */}
+      <Section title={t('landing.rewards')} subtitle={t('landing.rewards.text')}>
+        <div className="grid md:grid-cols-3 gap-5 items-stretch">
+          <RewardCard kind="treats" title={t('landing.treats')} text={t('landing.treats.text')}>
+            <Reveal variant="stagger" className="flex gap-3">
+              {[0, 1, 2, 3].map(idx => (
+                <div key={idx} style={{ '--i': idx, background: PALETTE.slot, border: `1px solid ${PALETTE.border}` }} className="w-[4.5rem] h-[4.5rem] rounded-2xl flex items-center justify-center">
+                  <Fish className="fish w-8 h-8" style={{ color: PALETTE.lime, '--i': idx }} />
+                </div>
+              ))}
+            </Reveal>
+          </RewardCard>
+
+          <RewardCard kind="streaks" title={t('landing.streaks')} tag={<ExampleTag label={t('landing.example')} />} text={t('landing.streaks.text')}>
+            <Reveal variant="stagger" className="flex gap-2">
+              {WEEK_DAY_KEYS.map((key, idx) => {
+                const done = idx < EXAMPLE_STREAK_DAYS;
+                const rest = !done && idx >= 5; // Saturday, Sunday: rest days, the flame stays lit
                 return (
-                  <div key={h} className="aspect-[1/1.3] rounded-lg flex items-end justify-center pb-1 text-[10px] transition-colors" style={{ background: late ? "#5a2b3b" : h >= 8 && h <= 20 ? "#3f4222" : "#2a1a24", color: late ? "#e5b3b3" : "var(--muted)" }}>
-                    {h}
+                  <div key={idx} className="flex-1 text-center" style={{ '--i': idx }}>
+                    <div
+                      className="aspect-square rounded-full flex items-center justify-center text-sm"
+                      style={{ background: done ? PALETTE.lime : PALETTE.slot, border: done ? 'none' : `1px ${rest ? 'dashed' : 'solid'} ${PALETTE.border}` }}
+                      title={rest ? t('streak.restDay') : undefined}
+                    >
+                      {done && <Flame className="flame w-4 h-4" style={{ color: 'var(--ink)', '--i': idx }} />}
+                      {rest && <Moon className="w-4 h-4" style={{ color: PALETTE.textMuted }} aria-label={t('streak.restDay')} />}
+                    </div>
+                    <div className="text-sm mt-1.5" style={{ color: PALETTE.textMuted }}>{t(`day.${key}.short`)}</div>
                   </div>
                 );
               })}
-            </div>
-            <div className="flex flex-wrap gap-4 mt-4 text-xs" style={{ color: "var(--muted)" }}>
-              <span style={{ color: "#a9bd4f" }}>■ Usual study time</span>
-              <span style={{ color: "#d98a9a" }}>■ Quiet hours</span>
-            </div>
-            <button onClick={() => setQuiet(!quiet)} className={"pill on mt-6 px-4 py-2 text-sm " + (quiet ? "" : "!bg-transparent !text-[#a5a06a] !font-normal")}>
-              {quiet ? "Quiet hours on" : "Quiet hours off"}
-            </button>
-          </div>
-          <div className="rounded-2xl p-5 transition-opacity" style={{ background: "#2a1a24", opacity: quiet ? 1 : .4 }}>
-            <div className="text-xs mb-3" style={{ color: "var(--muted)" }}>Laci, 1:40 AM</div>
-            <p className="text-sm leading-relaxed">You have studied for 2 hours past midnight. Save your progress and rest? Your streak stays safe if you finish tomorrow.</p>
-            <div className="flex gap-2 mt-4">
-              <span className="lime px-4 py-2 text-xs">Save and sleep</span>
-              <span className="pill px-4 py-2 text-xs">10 more min</span>
-            </div>
-          </div>
+            </Reveal>
+          </RewardCard>
+
+          <RewardCard kind="unlocks" title={t('landing.unlocks')} text={t('landing.unlocks.text')}>
+            <Reveal as="ul" variant="stagger" className="flex flex-col gap-3">
+              {PREVIEW_ITEMS.map((item, i) => (
+                <li key={item.id} className="flex items-center gap-3" style={{ '--i': i }}>
+                  <span className="shine w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: PALETTE.slot, border: `1px solid ${PALETTE.border}`, '--i': i }}>
+                    <ItemIcon id={item.id} color={PREVIEW_ICON_COLOR} size={26} className="shine-icon" />
+                  </span>
+                  <span className="flex-1 text-base" style={{ color: PALETTE.textBody }}>{t(`item.${item.id}`)}</span>
+                  <span className="text-sm" style={{ color: PALETTE.lime }}>{t('landing.unlockAt', { time: formatDuration(item.cost * 60) })}</span>
+                </li>
+              ))}
+            </Reveal>
+          </RewardCard>
         </div>
       </Section>
+
+      {/* close the page with a call to action */}
+      <section className="mx-auto mt-28 px-4" style={{ width: 'min(96vw, 1680px)' }}>
+        <Reveal variant="scale" className="cta-box relative overflow-hidden flex flex-col items-center text-center px-6 py-16 sm:py-24" style={{ borderRadius: 32, border: `1px solid ${PALETTE.border}` }}>
+          <FluidBackground rounded curtain={0.55} />
+          <h2 className="disp relative z-10 text-4xl sm:text-6xl leading-tight" style={{ color: PALETTE.textHeading }}>
+            {t('landing.cta')}
+          </h2>
+          <p className="relative z-10 mt-4 mb-8 max-w-2xl text-base sm:text-lg leading-relaxed" style={{ color: PALETTE.textBody }}>
+            {t('landing.cta.text')}
+          </p>
+          {ctaButton}
+        </Reveal>
+      </section>
     </div>
   );
 }

@@ -1,0 +1,86 @@
+/*
+ * Reward cards on the landing page: a small motion each time the pointer
+ * moves onto the card. It plays once; leaving and hovering again replays it.
+ *  - treats:  the fish swim back and forth, one after another
+ *  - streaks: the flames flicker
+ *  - unlocks: a light sweeps over the accessory icons, which glow a little
+ * Only on devices that hover, and never with "reduce motion" on.
+ */
+
+/*
+ * Hover border: a soft green (the theme's accent) instead of the default
+ * purple line, on the reward cards, the mood cards and the closing "Ready?" box.
+ */
+.reward-card.card,
+.cta-box,
+.mood-card {
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.reward-card.card:hover,
+.cta-box:hover,
+.mood-card:hover,
+.mood-card:focus-visible {
+  border-color: color-mix(in srgb, var(--lime) 55%, var(--line)) !important;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--lime) 12%, transparent) !important;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .reward-treats:hover .fish {
+    animation: fish-swim 1.6s ease-in-out;
+    animation-delay: calc(var(--i, 0) * 120ms);
+  }
+
+  .reward-streaks:hover .flame {
+    transform-origin: 50% 90%;
+    animation: flame-flicker 0.7s ease-in-out 2 alternate;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+
+  .reward-unlocks .shine {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .reward-unlocks .shine::after {
+    content: '';
+    position: absolute;
+    inset: -40%;
+    background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.55) 50%, transparent 60%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+
+  .reward-unlocks:hover .shine::after {
+    animation: icon-sweep 1.8s ease-in-out;
+    animation-delay: calc(var(--i, 0) * 200ms);
+  }
+
+  .reward-unlocks:hover .shine-icon {
+    animation: icon-glow 1.8s ease-in-out;
+    animation-delay: calc(var(--i, 0) * 200ms);
+  }
+}
+
+@keyframes fish-swim {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(5px) translateY(-2px) rotate(-6deg); }
+  50% { transform: translateX(0) translateY(0) rotate(0deg); }
+  75% { transform: translateX(-5px) translateY(2px) rotate(6deg) scaleX(-1); }
+}
+
+@keyframes flame-flicker {
+  0% { transform: scale(1, 1) rotate(-3deg); }
+  50% { transform: scale(0.94, 1.1) rotate(2deg); }
+  100% { transform: scale(1.04, 0.95) rotate(-1deg); }
+}
+
+@keyframes icon-sweep {
+  0% { transform: translateX(-120%); }
+  45%, 100% { transform: translateX(120%); }
+}
+
+@keyframes icon-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+  25% { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.85)); }
+}

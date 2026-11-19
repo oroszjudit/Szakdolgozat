@@ -1,0 +1,73 @@
+.catslock-logo {
+  color: var(--cream);
+  overflow: visible;
+}
+
+/*
+  Sequence on lock:   arrow flips up -> bar draws out from centre -> LED blinks on.
+  Sequence on unlock: LED off + bar retracts -> arrow flips back down.
+  Idle-state rules hold the "unlock" timings, locked-state rules the "lock" timings.
+*/
+
+/* Arrow (cat head): idle = upside down */
+.catslock-logo__arrow {
+  transform-box: view-box;
+  transform-origin: 16px 15.75px;
+  transform: rotate(180deg);
+  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s;
+}
+
+/* Bar: hidden (scaled to nothing) when idle */
+.catslock-logo__bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 0.25s ease-in, opacity 0.2s ease;
+}
+
+/* LED: off when idle */
+.catslock-logo__led {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.15s ease;
+}
+
+/* ---------- locked (prop) or hover (uncontrolled) ---------- */
+
+.catslock-logo.is-locked .catslock-logo__arrow,
+.catslock-logo:not(.is-idle):hover .catslock-logo__arrow {
+  transform: rotate(0deg);
+  transition-delay: 0s;
+}
+
+.catslock-logo.is-locked .catslock-logo__bar,
+.catslock-logo:not(.is-idle):hover .catslock-logo__bar {
+  transform: scaleX(1);
+  opacity: 1;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s, opacity 0.1s ease 0.4s;
+}
+
+.catslock-logo.is-locked .catslock-logo__led,
+.catslock-logo:not(.is-idle):hover .catslock-logo__led {
+  opacity: 1;
+  animation: catslock-led-on 0.5s ease 0.75s both;
+  filter: drop-shadow(0 0 2px currentColor);
+}
+
+@keyframes catslock-led-on {
+  0%   { opacity: 0; transform: scale(0.4); }
+  40%  { opacity: 1; transform: scale(1.5); }
+  60%  { opacity: 0.3; }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catslock-logo__arrow,
+  .catslock-logo__bar,
+  .catslock-logo.is-locked .catslock-logo__bar,
+  .catslock-logo:not(.is-idle):hover .catslock-logo__bar { transition: none; }
+  .catslock-logo.is-locked .catslock-logo__led,
+  .catslock-logo:not(.is-idle):hover .catslock-logo__led { animation: none; }
+}
