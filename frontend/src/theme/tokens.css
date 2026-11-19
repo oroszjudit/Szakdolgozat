@@ -1,0 +1,59 @@
+/*
+  Derived theme tokens. They are mixed from the theme variables (themes.js),
+  so every theme gets matching shades automatically, instead of fixed purple
+  values that only fit the original palette.
+*/
+:root {
+  --field: color-mix(in srgb, var(--bg) 60%, transparent);          /* input and stat backgrounds */
+  --surface-off: color-mix(in srgb, var(--line) 60%, var(--bg));    /* inactive tracks, switches, locked tiles */
+  --glass: color-mix(in srgb, var(--card) 88%, transparent);        /* modal cards */
+  --glass-soft: color-mix(in srgb, var(--card) 68%, transparent);   /* .card surfaces */
+  --accent-glow: color-mix(in srgb, var(--olive) 22%, transparent); /* soft glow around modals */
+  --control-border: color-mix(in srgb, var(--muted) 45%, transparent); /* empty checkbox outline */
+
+  /* Errors keep one warm red on purpose: it must read as "error" in every theme. */
+  --danger: #e0958a;
+  --danger-line: #c9786f;
+}
+
+/*
+  Bridge for the newer index.css, which styles buttons with its own names
+  (--accent, --accent-ink, --surface...). They are pointed at the theme
+  variables here, otherwise .lime buttons (Save, Add, Continue...) keep the
+  fixed olive-lime of index.css in every theme. "html:root" wins over ":root".
+*/
+html:root {
+  --accent: var(--lime);
+  --accent-ink: var(--ink);
+  --surface: var(--card);
+  --surface-raised: var(--card);
+  --text-body: var(--cream);
+}
+
+html .lime {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+html .pill.on {
+  background: var(--lime);
+  color: var(--ink);
+  border-color: var(--lime);
+}
+
+html .fld:focus-within {
+  border-color: var(--lime) !important;
+}
+
+html button:focus-visible {
+  outline-color: var(--lime);
+}
+
+/* "html" raises specificity, so these win over the older fixed values in index.css. */
+html .card {
+  background: var(--glass-soft);
+}
+
+html .fld:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 15%, transparent);
+}
