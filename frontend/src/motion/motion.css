@@ -1,0 +1,214 @@
+/*
+  Motion system for the whole app (landing page and app pages).
+  Only transform, opacity, clip-path and filter are animated: the browser can
+  run these on the compositor, so they stay smooth and never trigger layout.
+  One easing curve everywhere keeps the movement consistent ("ease-out-quint").
+*/
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --reveal-time: 0.9s;
+}
+
+/* ---------- Scroll reveal (Reveal component) ---------- */
+
+.reveal {
+  opacity: 0;
+  transition:
+    opacity var(--reveal-time) var(--ease-out),
+    transform var(--reveal-time) var(--ease-out),
+    clip-path var(--reveal-time) var(--ease-out);
+  transition-delay: var(--delay, 0ms);
+}
+
+.reveal--up { transform: translateY(28px); }
+.reveal--scale { transform: scale(0.96); }
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Headings slide up from behind an invisible edge (the clip is on the inner span). */
+.reveal--mask { opacity: 1; }
+
+.reveal__mask-inner {
+  display: block;
+  clip-path: inset(0 0 100% 0);
+  transform: translateY(0.4em);
+  transition:
+    clip-path var(--reveal-time) var(--ease-out),
+    transform var(--reveal-time) var(--ease-out);
+  transition-delay: var(--delay, 0ms);
+}
+
+.reveal--mask.is-visible .reveal__mask-inner {
+  clip-path: inset(-20% -5% -20% -5%);
+  transform: none;
+}
+
+/* Children one after another; each child sets its own --i. */
+.stagger > * {
+  opacity: 0;
+  transform: translateY(18px) scale(0.92);
+  transition:
+    opacity 0.6s var(--ease-out),
+    transform 0.6s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 90ms + var(--delay, 0ms));
+}
+
+.stagger.is-visible > * {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Hero title: letters arrive in a soft wave on page load ---------- */
+
+.split-char {
+  display: inline-block;
+  animation: char-in 1s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 60ms + 150ms);
+}
+
+@keyframes char-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) rotate(6deg);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+/* ---------- Hero: scroll-linked (useScrollProgress writes --scroll, 0..1) ---------- */
+
+.hero-scroll .hero-title {
+  transform: translateY(calc(var(--scroll, 0) * -60px)) scale(calc(1 - var(--scroll, 0) * 0.08));
+  letter-spacing: calc(0.04em + var(--scroll, 0) * 0.18em);
+  opacity: calc(1 - var(--scroll, 0) * 1.1);
+  will-change: transform, opacity;
+}
+
+.hero-scroll .hero-fade {
+  transform: translateY(calc(var(--scroll, 0) * -30px));
+  opacity: calc(1 - var(--scroll, 0) * 1.6);
+}
+
+/* Hero subtitle and button come in after the title. */
+.hero-intro {
+  animation: hero-intro 0.9s var(--ease-out) both;
+  animation-delay: var(--delay, 700ms);
+}
+
+@keyframes hero-intro {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Timer preview: segments fill one after another ---------- */
+
+.seg-track .seg { transform: scaleX(0); transform-origin: left center; }
+
+.seg-track.is-visible .seg {
+  animation: seg-fill 0.6s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 90ms);
+}
+
+@keyframes seg-fill {
+  from { transform: scaleX(0); opacity: 0.3; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+/* ---------- App pages: content arrives in order when a page opens ---------- */
+
+/*
+  .page-enter on a page's <main>: its direct children (title, intro, sections)
+  rise in one after another. Plays once per page visit, on mount.
+  fill-mode "backwards": once the animation ends it no longer applies at all.
+  (A transform animation that keeps filling would make the element the
+  containing block of position: fixed children, e.g. modals and the fish.)
+*/
+.page-enter > * {
+  animation: page-in 0.7s var(--ease-out) backwards;
+}
+.page-enter > *:nth-child(2) { animation-delay: 60ms; }
+.page-enter > *:nth-child(3) { animation-delay: 120ms; }
+.page-enter > *:nth-child(4) { animation-delay: 180ms; }
+.page-enter > *:nth-child(5) { animation-delay: 240ms; }
+.page-enter > *:nth-child(6) { animation-delay: 300ms; }
+.page-enter > *:nth-child(n + 7) { animation-delay: 360ms; }
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+/*
+  .rise: one element rises in, delayed by --i (list rows, sections, table rows).
+  .tab-in: content of a newly selected tab. Both use "backwards" (see above).
+*/
+.rise {
+  animation: page-in 0.6s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 50ms + var(--delay, 0ms));
+}
+
+.tab-in {
+  animation: page-in 0.45s var(--ease-out) backwards;
+}
+
+/* Chart bars grow from the baseline, one after another (--i = bar index). */
+.bar-grow {
+  transform-origin: bottom center;
+  animation: bar-grow 0.8s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 200ms);
+}
+
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+/* Horizontal bars fill from the left. */
+.bar-fill {
+  transform-origin: left center;
+  animation: bar-fill 0.9s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 80ms + 250ms);
+}
+
+@keyframes bar-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ---------- Accessibility: no motion if the user asked for less ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal__mask-inner,
+  .stagger > *,
+  .split-char,
+  .hero-intro,
+  .seg-track .seg,
+  .page-enter > *,
+  .rise,
+  .tab-in,
+  .bar-grow,
+  .bar-fill {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    filter: none !important;
+  }
+
+  .hero-scroll .hero-title,
+  .hero-scroll .hero-fade {
+    transform: none !important;
+    opacity: 1 !important;
+    letter-spacing: 0.04em !important;
+  }
+}

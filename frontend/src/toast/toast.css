@@ -1,0 +1,82 @@
+/* Toast stack: top right, just below the navigation bar. */
+
+.toast-stack {
+  position: fixed;
+  top: 88px;
+  right: 24px;
+  z-index: 80;
+  width: min(calc(100vw - 32px), 380px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none; /* only the toasts themselves are clickable */
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--cream);
+  font-size: 1rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  animation: toast-in 0.3s ease both;
+}
+
+.toast__dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.toast--success .toast__dot {
+  background: var(--lime);
+  box-shadow: 0 0 10px var(--lime);
+}
+
+.toast--rest .toast__dot {
+  background: var(--olive);
+}
+
+.toast__text { flex: 1; }
+
+.toast__action {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--lime);
+  border: 1px solid color-mix(in srgb, var(--lime) 40%, transparent);
+}
+
+.toast__action:hover { background: color-mix(in srgb, var(--lime) 12%, transparent); }
+
+.toast__close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.toast__close:hover { color: var(--cream); }
+
+/* Slides in from the right edge. */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* On phones: full width with a small margin. */
+@media (max-width: 639px) {
+  .toast-stack { top: 80px; right: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}

@@ -1,0 +1,10 @@
+/* the dark layer over the modal fades in, the small card pops up in front of it */
+@keyframes discard-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes discard-pop {
+  from { opacity: 0; transform: translateY(12px) scale(.92); }
+  to { opacity: 1; transform: none; }
+}
