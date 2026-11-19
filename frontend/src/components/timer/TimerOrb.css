@@ -1,0 +1,42 @@
+/*
+  Timer circle. The liquid background draws a dark disc exactly behind it and
+  makes the liquid stream out of its edge; this adds a soft dark backdrop for
+  the text (no border, no hard edge).
+*/
+.timer-orb {
+  position: relative;
+  z-index: 1;
+  width: clamp(260px, 34vw, 400px);
+  aspect-ratio: 1;
+  /* Room above for the mode pills and below for the buttons, scaled to the screen height. */
+  margin: clamp(2.5rem, 6vh, 4rem) 0 clamp(3rem, 8vh, 5rem);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: radial-gradient(circle closest-side, var(--fluid-deep) 80%, transparent 100%);
+}
+
+.timer-orb__phase {
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+
+.timer-orb__time {
+  font-size: clamp(3rem, 7vw, 5rem);
+  line-height: 1;
+  color: var(--text);
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-orb__label {
+  margin-top: 0.6rem;
+  font-size: 1.1rem;
+  color: var(--muted);
+}

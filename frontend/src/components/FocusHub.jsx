@@ -1,94 +1,317 @@
-import React, { useState, useEffect } from 'react';
-import Cat from './Cat';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pencil } from 'lucide-react';
+import EmptyState from './EmptyState';
+import CatStage from './sanctuary/CatStage';
+import TimerPanel from './timer/TimerPanel';
+import CustomTimerModal from './timer/CustomTimerModal';
+import SessionSummaryModal from './timer/SessionSummaryModal';
+import { PRESET_MODES, MIN_SESSION_SECONDS, TIMER_STORAGE_KEY, FOCUS_STORAGE_KEY, getMode, modeLabel } from './timer/timerModes';
+import { pillStyle } from './ui/styles';
+import { PHASES, useTheme } from '../theme';
+import { FluidBackground, FluidCard } from './fluid';
+import { useToast } from '../toast';
+import { useI18n } from '../i18n';
+import { loadJSON, saveJSON } from '../lib/storage';
+import { GENERAL_SUBJECT, subjectName } from '../lib/subjects';
+import { dayStreak, sessionsOnDay, sumSeconds } from '../lib/stats';
+import { continuousFocusSeconds, isLateNight, LONG_STUDY_SECONDS } from '../lib/health';
+import { computeMood } from '../lib/mood';
+import { fishEarned, minutesToNextFish, unitsTowardFish } from '../lib/feeding';
+import { baseAnimation } from './cat3d/catAnimation';
+import useStudyCat from './cat3d/useStudyCat';
+import usePrefersReducedMotion from '../motion/usePrefersReducedMotion';
+import { playPurr } from '../lib/alerts';
+import './timer/timer.css';
 
-const MODES = {
-  classic: ["Pomodoro (25m)", 25],
-  focused: ["Focused (45m)", 45],
-  deep: ["Deep Session (90m)", 90],
-  flow: ["Flow (Open)", 0]
-};
+// tell whether a session was started and not yet finished or reset (e.g. before a reload)
+function sessionInProgress() {
+  const timer = loadJSON(TIMER_STORAGE_KEY, null);
+  if (!timer) return false;
+  if (timer.running || timer.phase === PHASES.REST) return true;
+  return timer.focusSeconds === 0 ? timer.seconds > 0 : timer.seconds < timer.focusSeconds;
+}
 
-export default function FocusHub({ subjects, rhythm }) {
-  const [mode, setMode] = useState(rhythm);
-  const [t, setT] = useState(rhythm === "flow" ? 0 : MODES[rhythm][1] * 60);
-  const [run, setRun] = useState(false);
-  const [note, setNote] = useState(false);
-  const [subject, setSubject] = useState("Thesis");
-  const flow = mode === "flow";
-  const total = MODES[mode][1] * 60;
+// start the Study page from the default rhythm set in Settings,
+// except when a session is in progress: that keeps its own mode, so it is not lost
+function initialModeKey(rhythm, customTimer) {
+  const savedKey = loadJSON(FOCUS_STORAGE_KEY, {}).modeKey;
+  const key = sessionInProgress() && savedKey ? savedKey : rhythm;
+  if (key === 'custom') return customTimer ? 'custom' : 'classic';
+  return PRESET_MODES[key] ? key : 'classic';
+}
 
-  useEffect(() => {
-    if (!run) return;
-    const id = setInterval(() => setT(x => flow ? x + 1 : x - 1), 1000);
-    return () => clearInterval(id);
-  }, [run, flow]);
+export default function FocusHub({
+  subjects,
+  rhythm,
+  customTimer,
+  setCustomTimer,
+  catName,
+  sessions,
+  feeds = [],
+  preferences,
+  equipped,
+  fur,
+  onSessionComplete,
+  onSessionActiveChange,
+  go,
+}) {
+  const { showToast } = useToast();
+  const { t } = useI18n();
+  const [modeKey, setModeKey] = useState(() => initialModeKey(rhythm, customTimer));
+  const [subject, setSubject] = useState(() => loadJSON(FOCUS_STORAGE_KEY, {}).subject || subjects[0] || GENERAL_SUBJECT);
+  const [editingCustom, setEditingCustom] = useState(false);
+  const [summary, setSummary] = useState(null);
+  const [sessionActive, setSessionActive] = useState(false); // subject is locked while true
+  const handleActiveChange = useCallback(
+    active => {
+      setSessionActive(active);
+      onSessionActiveChange?.(active); // lock the navbar logo while a session runs
+    },
+    [onSessionActiveChange],
+  );
+  const discRef = useRef(null); // the timer circle; the liquid streams out of its edge
+  const [timerRunning, setTimerRunning] = useState(false); // liquid moves only while the clock ticks
+  const [waveStart, setWaveStart] = useState(null); // send a start wave from the circle to the page edges
+  const handleFreshStart = useCallback(() => setWaveStart(performance.now()), []);
 
-  useEffect(() => {
-    if (!flow && t <= 0) {
-      setRun(false);
-      setT(total);
+  const { phase } = useTheme();
+  const reducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => saveJSON(FOCUS_STORAGE_KEY, { modeKey, subject }), [modeKey, subject]);
+
+  const mode = getMode(modeKey, customTimer);
+
+  // let useStudyCat run the cat's routine during a session (wave, walk around,
+  // lie down, check in, react); outside of it the mood and the time of day decide
+  const studyCat = useStudyCat({
+    running: timerRunning,
+    sessionActive,
+    focusSeconds: mode.focus * 60,
+    reducedMotion,
+  });
+  const catBase =
+    studyCat.cat.base ??
+    baseAnimation({
+      resting: phase === PHASES.REST,
+      focusing: timerRunning,
+      late: preferences.late && isLateNight(new Date(), preferences.chronotype),
+      moodKey: computeMood(sessions, new Date(), feeds).key,
+    });
+  // keep the stored name (saved with the session); subjectName() gives the text to show
+  const activeSubject = subjects.includes(subject) ? subject : subjects[0] || GENERAL_SUBJECT;
+
+  function handleSessionEnd(seconds, breakMinutes = mode.break) {
+    if (seconds < MIN_SESSION_SECONDS) {
+      showToast(t('focus.toast.tooShort'));
+      return;
     }
-  }, [t, flow, total]);
+    const session = {
+      id: Date.now(),
+      subject: activeSubject,
+      seconds,
+      mode: mode.name,
+      endedAt: new Date().toISOString(),
+    };
+    onSessionComplete(session);
+    // count the fish from focus time (25 min = 1), so a session can bring 0, 1 or more
+    const after = [...sessions, session];
+    setSummary({ ...session, breakMinutes, fish: fishEarned(after) - fishEarned(sessions), minutesToNext: minutesToNextFish(after) });
 
-  const pick = k => {
-    setMode(k);
-    setRun(false);
-    setNote(false);
-    setT(k === "flow" ? 0 : MODES[k][1] * 60);
-  };
+    // make the cat faint after 2+ hours of focus without a real rest (a 20+ minute gap)
+    if (preferences.long && continuousFocusSeconds(after) >= LONG_STUDY_SECONDS) {
+      showToast(t('focus.toast.twoHours', { catName }), { tone: 'rest', duration: 8000 });
+      studyCat.sessionDone(true);
+    } else {
+      studyCat.sessionDone(false);
+    }
+  }
 
-  const mm = String(Math.floor(t / 60)).padStart(2, "0");
-  const ss = String(t % 60).padStart(2, "0");
-  const sp = run ? "8s" : "16s";
+  function saveCustom(values) {
+    setCustomTimer(values);
+    setModeKey('custom');
+    setEditingCustom(false);
+    showToast(t('focus.toast.customSaved', { focus: values.focus, rest: values.break }), { tone: 'success' });
+  }
 
   return (
-    <div className="pb-32">
-      <main className="relative max-w-6xl mx-auto px-4 sm:px-6 min-h-[calc(100vh-150px)] flex flex-col items-center justify-center">
-        <div className="flex flex-wrap justify-center gap-2">
-          {Object.entries(MODES).map(([k, [n]]) => (
-            <button key={k} onClick={() => pick(k)} className={"pill px-4 py-2 text-sm " + (mode === k ? "on" : "")}>
-              {n}
-            </button>
-          ))}
-          <button onClick={() => setNote(!note)} className="pill px-4 py-2 text-sm" style={{ borderStyle: "dashed" }}>Custom Timer</button>
-        </div>
-        <p className="text-xs mt-3 h-4 text-center" style={{ color: "var(--muted)" }}>
-          {note ? "Custom durations are coming soon. You'll set your own focus and break lengths." : ""}
-        </p>
+    // fill the area behind the navigation bar with the liquid too (-mt-24 / pt-24)
+    <div className="relative overflow-hidden -mt-24 pt-24 pb-32">
+      {/* spread the liquid across the whole page: still while idle; while a session runs it moves and streams out of the timer circle, and a fresh start sends a wave from the circle edge out to the page edges */}
+      <FluidBackground
+        className="study-fluid absolute inset-0"
+        discRef={discRef}
+        active={timerRunning}
+        flow={sessionActive}
+        waveStart={waveStart}
+        interactive
+        curtain={timerRunning ? 0.3 : 0.45}
+      />
 
-        <div className="relative my-10" style={{ width: "min(78vw,380px)", height: "min(78vw,380px)" }}>
-          <div className="blob absolute -inset-10" style={{ background: "radial-gradient(circle,#8a8a45,transparent 70%)", filter: "blur(45px)", opacity: .5, "--sp": "20s" }} />
-          <div className="blob absolute inset-0" style={{ background: "radial-gradient(circle at 35% 28%,#8d8d47 0%,#5f6030 50%,#2f2a1c 100%)", boxShadow: "0 0 100px 8px rgba(125,122,62,.3), inset 0 0 70px rgba(214,209,192,.1)", "--sp": sp }} />
-          <div className="blob absolute inset-4" style={{ border: "1px solid rgba(214,209,192,.16)", animationDirection: "reverse", "--sp": run ? "11s" : "22s" }} />
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <div className="disp text-7xl sm:text-8xl" style={{ color: "#ece7d6", letterSpacing: ".05em", fontVariantNumeric: "tabular-nums", textShadow: "0 2px 24px rgba(20,12,10,.5)" }}>{mm}:{ss}</div>
-            <div className="text-xs mt-2" style={{ color: "rgba(236,231,214,.75)" }}>{subjects.includes(subject) ? subject : (subjects[0] || "General")}{flow ? " · open session" : ""}</div>
+      {/* align to the top with a fixed padding, so the gap below the navigation is the same on every screen */}
+      <main
+        data-cy="study-page"
+        className="page-enter relative z-10 mx-auto px-4 sm:px-6 pt-8 min-h-[calc(100vh-150px)] flex flex-col items-center"
+        style={{ width: 'min(96vw, 1680px)' }}
+      >
+        {/* choose the timer mode; locked during a session, so a running session is never lost */}
+        <div className="flex flex-wrap justify-center items-center gap-2" role="radiogroup" aria-label={t('focus.modeGroup')} title={sessionActive ? t('focus.modeLocked') : undefined}>
+          {Object.entries(PRESET_MODES).map(([key, preset]) => {
+            const isSelected = modeKey === key;
+            return (
+              <FluidCard
+                key={key}
+                as="button"
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                selected={isSelected}
+                disabled={sessionActive && !isSelected}
+                onClick={() => setModeKey(key)}
+                data-cy={`mode-${key}`}
+                className="pill px-4 py-2 text-sm disabled:cursor-not-allowed"
+                style={{ ...pillStyle(isSelected), opacity: sessionActive && !isSelected ? 0.35 : 1 }}
+                curtain={0.4}
+              >
+                {modeLabel(preset, t)}
+              </FluidCard>
+            );
+          })}
+
+          {customTimer ? (
+            <span className="flex items-center gap-2">
+              <FluidCard
+                as="button"
+                type="button"
+                role="radio"
+                aria-checked={modeKey === 'custom'}
+                selected={modeKey === 'custom'}
+                disabled={sessionActive && modeKey !== 'custom'}
+                onClick={() => setModeKey('custom')}
+                data-cy="mode-custom"
+                className="pill px-4 py-2 text-sm disabled:cursor-not-allowed"
+                style={{ ...pillStyle(modeKey === 'custom'), opacity: sessionActive && modeKey !== 'custom' ? 0.35 : 1 }}
+                curtain={0.4}
+              >
+                {modeLabel(getMode('custom', customTimer), t)}
+              </FluidCard>
+              <button
+                type="button"
+                className="solid-pill w-9 h-9 flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed"
+                aria-label={t('focus.editCustom')}
+                data-cy="mode-edit-custom"
+                disabled={sessionActive}
+                onClick={() => setEditingCustom(true)}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            </span>
+          ) : (
+            <FluidCard
+              as="button"
+              type="button"
+              onClick={() => setEditingCustom(true)}
+              disabled={sessionActive}
+              data-cy="mode-add-custom"
+              className="pill px-4 py-2 text-sm disabled:cursor-not-allowed"
+              style={{ ...pillStyle(false), borderStyle: 'dashed', opacity: sessionActive ? 0.35 : 1 }}
+              curtain={0.4}
+            >
+              {t('focus.addCustom')}
+            </FluidCard>
+          )}
+        </div>
+
+        <div className="mb-10">
+          <TimerPanel
+            key={`${modeKey}-${mode.focus}-${mode.break}`}
+            mode={mode}
+            subjectLabel={subjectName(activeSubject, t)}
+            catName={catName}
+            preferences={preferences}
+            onSessionEnd={handleSessionEnd}
+            onActiveChange={handleActiveChange}
+            onRunningChange={setTimerRunning}
+            onFreshStart={handleFreshStart}
+            discRef={discRef}
+            onReset={studyCat.reset}
+            onOverwork={studyCat.overwork}
+            fishUnitsSaved={unitsTowardFish(sessions)}
+          />
+        </div>
+
+        {/* lock the subject once a session has started, so the session is saved under one subject */}
+        {subjects.length > 0 ? (
+          <div className="flex flex-col items-center gap-2">
+            <div className="flex flex-wrap justify-center gap-2" role="radiogroup" aria-label={t('common.subject')}>
+              {subjects.map(x => {
+                const isSelected = activeSubject === x;
+                return (
+                  <button
+                    key={x}
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={sessionActive && !isSelected}
+                    onClick={() => setSubject(x)}
+                    data-cy="subject"
+                    className="text-base px-2 py-1 transition-colors disabled:cursor-not-allowed"
+                    style={{
+                      color: isSelected ? 'var(--lime)' : 'var(--muted)',
+                      fontWeight: isSelected ? 600 : 400,
+                      opacity: sessionActive && !isSelected ? 0.35 : 1,
+                    }}
+                  >
+                    {subjectName(x, t)}
+                  </button>
+                );
+              })}
+            </div>
+            {/* always keep this line's space, so the layout does not jump on start */}
+            <p className="text-xs min-h-[1.25rem]" style={{ color: 'var(--muted)' }}>
+              {sessionActive ? t('focus.subjectLocked') : ''}
+            </p>
           </div>
-        </div>
+        ) : (
+          <EmptyState
+            compact
+            title={t('focus.noSubjects.title')}
+            description={t('focus.noSubjects.text')}
+            action={{ label: t('focus.noSubjects.action'), onClick: () => go('settings') }}
+          />
+        )}
 
-        <div className="flex items-center gap-3">
-          <button className="lime px-10 py-3.5 text-sm min-w-[140px]" onClick={() => setRun(!run)}>
-            {run ? "Pause" : (flow ? t > 0 : t < total) ? "Resume" : "Start"}
-          </button>
-          <button className="pill px-6 py-3.5 text-sm" onClick={() => { setRun(false); setT(flow ? 0 : total); }}>Reset</button>
-        </div>
-
-        <div className="flex flex-wrap justify-center gap-2 mt-8">
-          {subjects.map(x => (
-            <button key={x} onClick={() => setSubject(x)} className="text-sm px-2 py-1 transition-colors" style={{ color: subject === x ? "var(--lime)" : "#6f6560", fontWeight: subject === x ? 600 : 400 }}>
-              {x}
-            </button>
-          ))}
-        </div>
-
-        <aside className="relative lg:absolute lg:right-[3%] lg:bottom-4 mt-12 lg:mt-0 w-56 lg:w-72 flex flex-col items-center">
-          <div className="glow" style={{ width: 280, height: 200, top: 30, left: "50%", marginLeft: -140, background: "#7d7a3e", opacity: .38 }} />
-          <div className="relative w-full" style={{ aspectRatio: "200/190" }}>
-            <Cat mood={run ? "focus" : "rest"} />
+        {/* show the companion; its box slides when the cat walks (see useStudyCat) and never blocks clicks on the timer */}
+        <aside
+          className="pointer-events-none relative lg:absolute lg:right-[2%] lg:bottom-10 mt-12 lg:mt-0 w-[22rem] lg:w-[28rem] flex flex-col items-center"
+          style={studyCat.boxStyle}
+        >
+          <div className="pointer-events-auto w-full">
+          <CatStage
+            equipped={equipped}
+            catName={catName}
+            fur={fur}
+            onPet={() => studyCat.pet() && preferences.purr && playPurr('petted')}
+            base={catBase}
+            reaction={studyCat.cat.reaction}
+            loopBase={studyCat.cat.loopBase}
+            facing={studyCat.cat.facing}
+            lookAtPointer={studyCat.cat.lookAtPointer}
+          />
           </div>
-          <div className="relative text-sm mt-1" style={{ color: "#b7c05c" }}>Vibe: {run ? "Focusing" : "Resting"}</div>
         </aside>
       </main>
+
+      {editingCustom && <CustomTimerModal initial={customTimer} onSave={saveCustom} onClose={() => setEditingCustom(false)} />}
+
+      {summary && (
+        <SessionSummaryModal
+          session={summary}
+          catName={catName}
+          todaySeconds={sumSeconds(sessionsOnDay(sessions, new Date()))}
+          streak={dayStreak(sessions)}
+          breakMinutes={summary.breakMinutes}
+          onClose={() => setSummary(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,0 +1,27 @@
+/*
+  Secondary buttons: solid surface, like the cards on the other pages
+  (replaces the transparent "glass" pills). Lime stays reserved for the
+  primary action.
+*/
+
+.solid-pill {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--cream);
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.solid-pill:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--lime) 55%, transparent);
+}
+
+.solid-pill:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Study page liquid: fades out at the bottom, so it melts into the footer. */
+.study-fluid {
+  mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+}
