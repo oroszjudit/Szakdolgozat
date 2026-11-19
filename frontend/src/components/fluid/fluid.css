@@ -1,0 +1,69 @@
+/* Fluid heatmap background. Colours and phase are handled in the canvas code. */
+
+.fluid {
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--fluid-deep);
+}
+
+.fluid--rounded { border-radius: 32px; }
+
+/* The canvas is tiny; stretching + a light blur makes it smooth and glowy. */
+.fluid__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: blur(10px);
+  transform: scale(1.1); /* hides the blurred edge; matches CANVAS_ZOOM */
+}
+
+/* "Curtain": an even dark layer, as if the liquid were behind fabric. */
+.fluid__curtain {
+  position: absolute;
+  inset: 0;
+  background: var(--fluid-deep);
+  opacity: var(--curtain, 0.35);
+}
+
+/* Vignette: darker edges keep text readable. */
+.fluid__veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 35%, var(--fluid-deep) 100%);
+  opacity: 0.6;
+}
+
+/* ---------- Hover cards ---------- */
+
+.fluid-card {
+  position: relative;
+  overflow: hidden;   /* keeps the liquid inside the rounded corners */
+  isolation: isolate;
+}
+
+/*
+  Reveal: a circular mask centred on the entry point (--reveal-x/y, set in
+  FluidCard.jsx). Its radius (--reveal) grows on hover and shrinks on leave.
+  The soft 80px edge sits INSIDE the radius, so at radius 0 the mask is fully
+  transparent and nothing stays visible where the pointer last was.
+  @property makes the radius animatable.
+*/
+@property --reveal {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.fluid-card__bg {
+  --reveal: 0px;
+  mask-image: radial-gradient(
+    circle at var(--reveal-x, 50%) var(--reveal-y, 50%),
+    #000 calc(var(--reveal) - 80px),
+    transparent var(--reveal)
+  );
+  transition: --reveal 0.7s ease;
+}
+
+.fluid-card.is-visible .fluid-card__bg {
+  --reveal: 980px; /* larger than any card, so it covers everything */
+}
