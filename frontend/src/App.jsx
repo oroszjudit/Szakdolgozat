@@ -279,9 +279,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen relative" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
-      <Navbar tab={currentTab} go={go} user={user} openAuth={openAuth} streak={dayStreak(sessions)} onSignOut={signOut} locked={!!user && sessionActive} />
+      {/* hide the navigation during onboarding, the steps lead the user through */}
+      {currentTab !== 'onboarding' && <Navbar tab={currentTab} go={go} user={user} openAuth={openAuth} streak={dayStreak(sessions)} onSignOut={signOut} locked={!!user && sessionActive} />}
 
-      <main className="relative z-10 pt-24 pb-12">
+      <main className={`relative z-10 ${currentTab === 'onboarding' ? 'pt-12' : 'pt-24'} pb-12`}>
         {/* show a fallback inside the crashed page and keep the navigation working; reset on page change (key) */}
         <ErrorBoundary
           key={currentTab}

@@ -107,7 +107,7 @@ export default function Onboarding({ setRhythm, setPrefs, setCatName, done }) {
               />
             ))}
             <span className="text-sm whitespace-nowrap" style={{ color: 'var(--muted)' }}>
-              {step > TOTAL_STEPS ? t('ob.done') : t('ob.step', { step, total: TOTAL_STEPS })}
+              {step > TOTAL_STEPS ? t('ob.done') : t('ob.stepShort', { step, total: TOTAL_STEPS })}
             </span>
           </div>
 
