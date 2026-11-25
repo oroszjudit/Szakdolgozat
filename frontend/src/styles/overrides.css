@@ -49,3 +49,22 @@
 :root {
   --text-xs: 0.9375rem;
 }
+
+/* show the hand cursor on everything clickable, and a "not allowed" one on disabled controls */
+button:not(:disabled),
+a[href],
+summary,
+select:not(:disabled),
+label:has(input:not(:disabled)),
+[role='button'],
+[role='tab'],
+[role='radio'],
+[role='switch'] {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled {
+  cursor: not-allowed;
+}
