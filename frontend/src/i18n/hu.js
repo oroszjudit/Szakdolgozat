@@ -123,7 +123,7 @@ export default {
   'landing.style.how': 'Így működik:',
   'landing.style.pomodoro': 'Pomodoro',
   'landing.style.pomodoro.text': 'Rövid, kiszámítható körök sok pihenővel. Akkor jó, ha nehéz nekiállni, vagy nagynak tűnik az anyag. A nagy feladat apró, 25 perces darabokra esik szét, és mindegyik után jár egy kis pihenő.',
-  'landing.style.pomodoro.note': '4 kör 25-5 eloszlásban, majd 15 perc szünet',
+  'landing.style.pomodoro.note': '4 kör 25/5 eloszlásban, majd 15 perc szünet',
   'landing.style.focused': 'Elmélyült',
   'landing.style.focused.text': 'Hosszabb körök, rövid pihenőkkel. Akkor jó, ha már belerázódtál az anyagba, és nem szeretnéd túl gyakran megszakítani a munkát.',
   'landing.style.focused.note': '45 perc fókusz, 10 perc pihenő',
@@ -200,6 +200,7 @@ export default {
 
   // ---------- Bevezető ----------
   'ob.step': '{step}. lépés / {total}',
+  'ob.stepShort': '{step}/{total}',
   'ob.done': 'Kész',
   'ob.skip': 'Kihagyom',
   'ob.finish': 'Kész',
@@ -211,7 +212,7 @@ export default {
   'ob.learn.morning': 'Reggeli pacsirta vagyok',
   'ob.style.title': 'Melyik ritmus legyen az alap?',
   'ob.style.text': 'Ezzel indul az időzítő. A Beállításokban bármikor átállíthatod.',
-  'ob.style.classic': 'Klasszikus',
+  'ob.style.classic': 'Pomodoro',
   'ob.style.classic.text': 'A bevált Pomodoro: rövid körök, gyakori szünetek.',
   'ob.style.focused': 'Elmélyült',
   'ob.style.focused.text': 'Hosszabb körök, hogy bele tudj merülni az anyagba.',
@@ -538,6 +539,8 @@ export default {
   'settings.subjects.new': 'Új tantárgy',
   'settings.subjects.remove': 'Eltávolítás: {subject}',
   'settings.subjects.removed': 'Eltávolítottad: {subject}.',
+  'settings.subjects.removeQuestion': 'Biztosan törlöd ezt a tantárgyat: {subject}?',
+  'settings.subjects.removeText': 'A korábbi munkameneteid és a statisztikád megmaradnak, csak a listádról kerül le.',
   'settings.subjects.duplicate': 'Már szerepel a listádon: {subject}.',
   'settings.subjects.added': 'Felvetted: {subject}.',
   'settings.studyProfile': 'Napi ritmus',
@@ -573,7 +576,7 @@ export default {
   'settings.toggle.on': '{title}: bekapcsolva.',
   'settings.toggle.off': '{title}: kikapcsolva.',
 
-  'rhythm.classic': 'Klasszikus Pomodoro (25/5)',
+  'rhythm.classic': 'Pomodoro (25/5)',
   'rhythm.classic.text': 'Rövid, kiszámítható körök sok pihenővel. Akkor jó, ha nehéz nekiállni, vagy nagynak tűnik az anyag. A nagy feladat apró, 25 perces darabokra esik szét, és mindegyik után jár egy kis pihenő.',
   'rhythm.focused': 'Elmélyült (45/10)',
   'rhythm.focused.text': 'Hosszabb körök, rövid pihenőkkel. Akkor jó, ha már belerázódtál az anyagba, és nem szeretnéd túl gyakran megszakítani a munkát.',

@@ -198,6 +198,7 @@ export default {
 
   // ---------- Onboarding ----------
   'ob.step': 'Step {step} of {total}',
+  'ob.stepShort': '{step}/{total}',
   'ob.done': 'Done',
   'ob.skip': 'Skip',
   'ob.finish': 'Done',
@@ -209,7 +210,7 @@ export default {
   'ob.learn.morning': "I'm an early bird",
   'ob.style.title': 'Which rhythm should be your default?',
   'ob.style.text': 'The timer starts with this. You can change it any time in Settings.',
-  'ob.style.classic': 'Classic',
+  'ob.style.classic': 'Pomodoro',
   'ob.style.classic.text': 'The tried-and-tested Pomodoro: short rounds, frequent breaks.',
   'ob.style.focused': 'Immersed',
   'ob.style.focused.text': 'Longer rounds, so you can sink into the material.',
@@ -536,6 +537,8 @@ export default {
   'settings.subjects.new': 'New subject',
   'settings.subjects.remove': 'Remove {subject}',
   'settings.subjects.removed': 'Removed: {subject}.',
+  'settings.subjects.removeQuestion': 'Delete this subject: {subject}?',
+  'settings.subjects.removeText': 'Your past sessions and stats stay, it only leaves your list.',
   'settings.subjects.duplicate': 'Already on your list: {subject}.',
   'settings.subjects.added': 'Added: {subject}.',
   'settings.studyProfile': 'Daily rhythm',
@@ -571,7 +574,7 @@ export default {
   'settings.toggle.on': '{title}: on.',
   'settings.toggle.off': '{title}: off.',
 
-  'rhythm.classic': 'Classic Pomodoro (25/5)',
+  'rhythm.classic': 'Pomodoro (25/5)',
   'rhythm.classic.text': 'Short, predictable rounds with plenty of rest. Good when it is hard to get started or the material feels huge. The big task breaks into small 25-minute pieces, each followed by a short rest.',
   'rhythm.focused': 'Immersed (45/10)',
   'rhythm.focused.text': 'Longer rounds with short rests. Good when you are already into the material and do not want to stop too often.',
