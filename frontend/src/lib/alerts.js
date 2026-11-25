@@ -10,7 +10,7 @@
 
 const MEOW_URL = '/sounds/meow.mp3';
 const PURR_URLS = { fed: '/sounds/feeding-purr.mp3', petted: '/sounds/happy-purr.mp3' };
-const VOLUME = 0.22;
+const VOLUME = 0.11;
 
 let audioContext = null;
 
@@ -81,7 +81,7 @@ function playFile(url, volume, fallback = () => {}) {
 
 // play the meow at the end of a focus block or a break
 export function playChime() {
-  playFile(MEOW_URL, 0.6, () => {
+  playFile(MEOW_URL, 0.3, () => {
     try {
       synthMeow();
     } catch {
