@@ -2,14 +2,14 @@
 //
 // earn fish by focus TIME, not by the number of sessions: every 25 minutes
 // of focus is one fish (one Pomodoro round), and at the weekend (Saturday,
-// Sunday) every 15 minutes, as a bonus for studying on a rest day;
+// Sunday) every 20 minutes, as a bonus for studying on a rest day;
 // leftover minutes add up across sessions, so 15 + 10 minutes is a fish too,
 // and many tiny sessions are worth no more than one long one; a session
 // counts by the day it ended (same rule on the server: backend/lib/catalog.js)
 //
 // count time in "units", so weekday and weekend minutes can add up:
-// one fish is 4500 units, a weekday second is 3 units (4500 / 3 = 25 min),
-// a weekend second 5 units (4500 / 5 = 15 min)
+// one fish is 6000 units, a weekday second is 4 units (6000 / 4 = 25 min),
+// a weekend second 5 units (6000 / 5 = 20 min)
 //
 // - earned: all fish ever earned
 // - pantry: fish earned but not fed yet (earned - feeds)
@@ -21,8 +21,8 @@
 import { isWeekendDay } from './stats';
 
 export const FISH_SECONDS = 25 * 60; // on weekdays
-export const WEEKEND_FISH_SECONDS = 15 * 60;
-export const FISH_UNITS = 4500;
+export const WEEKEND_FISH_SECONDS = 20 * 60;
+export const FISH_UNITS = 6000;
 export const FEEDS_PER_DAY = 5; // at most this many a day
 export const FISH_FULLNESS = 20; // one fish fills this much (5 a day fill it up)
 const EMPTY_AFTER_HOURS = 24; // from full to empty without food
