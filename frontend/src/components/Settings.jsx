@@ -9,7 +9,8 @@ import { CHRONOTYPES, chronotypeOf, hourLabel } from '../lib/health';
 import { useI18n } from '../i18n';
 import { hasSubject, subjectName } from '../lib/subjects';
 import { CAT_NAME_MAX, MAJOR_MAX, NAME_MAX, NAME_RE, SUBJECT_MAX } from '../lib/validation';
-import { pillStyle } from './ui/styles';
+import { dangerButtonStyle, pillStyle } from './ui/styles';
+import Modal from './modal/Modal';
 
 // let the user pick the language with two pills (I18nProvider saves the choice in localStorage)
 function LanguagePicker() {
@@ -213,7 +214,11 @@ export default function Settings({
     showToast(t('settings.rhythm.toast', { label: t(`rhythm.${key}`) }), { tone: 'success' });
   }
 
+  // ask first, like every other removal (the old sessions keep the subject's name)
+  const [removing, setRemoving] = useState(null);
+
   function removeSubject(subject) {
+    setRemoving(null);
     setSubjects(subjects.filter(s => s !== subject));
     showToast(t('settings.subjects.removed', { subject: subjectName(subject, t) }));
   }
@@ -294,7 +299,7 @@ export default function Settings({
                       <button
                         type="button"
                         aria-label={t('settings.subjects.remove', { subject: subjectName(subject, t) })}
-                        onClick={() => removeSubject(subject)}
+                        onClick={() => setRemoving(subject)}
                         className="w-5 h-5 rounded-full text-xs flex items-center justify-center"
                         style={{ background: 'color-mix(in srgb, var(--lime) 20%, transparent)' }}
                       >
@@ -376,6 +381,29 @@ export default function Settings({
           </div>
         )}
       </main>
+
+      {removing && (
+        <Modal title={t('settings.subjects.remove', { subject: subjectName(removing, t) })} onClose={() => setRemoving(null)}>
+          <h2 className="disp text-3xl">{t('settings.subjects.removeQuestion', { subject: subjectName(removing, t) })}</h2>
+          <p className="text-sm mt-3" style={{ color: 'var(--cream)' }}>
+            {t('settings.subjects.removeText')}
+          </p>
+          <div className="grid grid-cols-2 gap-3 mt-7">
+            <button type="button" className="solid-pill py-3 text-sm" onClick={() => setRemoving(null)} data-cy="subject-remove-cancel">
+              {t('common.cancel')}
+            </button>
+            <button
+              type="button"
+              className="btn-caps py-3 text-sm rounded-full font-semibold"
+              style={dangerButtonStyle}
+              onClick={() => removeSubject(removing)}
+              data-cy="subject-remove-confirm"
+            >
+              {t('common.delete')}
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
