@@ -80,6 +80,7 @@ export default function FocusHub({
   useEffect(() => saveJSON(FOCUS_STORAGE_KEY, { modeKey, subject }), [modeKey, subject]);
 
   const mode = getMode(modeKey, customTimer);
+  const resumedRef = useRef(sessionInProgress()); // checked once, when the page opens
 
   // let useStudyCat run the cat's routine during a session (wave, walk around,
   // lie down, check in, react); outside of it the mood and the time of day decide
@@ -88,6 +89,8 @@ export default function FocusHub({
     sessionActive,
     focusSeconds: mode.focus * 60,
     reducedMotion,
+    resumed: resumedRef.current,
+    resting: phase === PHASES.REST,
   });
   const catBase =
     studyCat.cat.base ??

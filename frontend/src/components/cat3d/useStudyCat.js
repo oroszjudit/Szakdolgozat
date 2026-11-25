@@ -55,12 +55,18 @@ const boxStyleOf = ({ place, instant }) => ({
   transition: instant ? 'none' : `transform ${WALK_MS}ms linear`,
 });
 
-export default function useStudyCat({ running, sessionActive, focusSeconds, reducedMotion }) {
+// - resumed: a session was already in progress when the page opened (reload or page change);
+//   then the cat goes straight to its place instead of playing the start routine again
+// - resting: the timer is in a break
+export default function useStudyCat({ running, sessionActive, focusSeconds, reducedMotion, resumed = false, resting = false }) {
   const [base, setBase] = useState(null); // null = let the page decide (mood, late night)
   const [reaction, setReaction] = useState(() => makeReaction('greet'));
   const [loopBase, setLoopBase] = useState(false);
   const [facing, setFacing] = useState('front');
   const [position, setPositionState] = useState({ place: 'home', instant: false });
+  // keep the latest place in a ref, so handlers called from older renders never walk from a wrong place
+  const placeRef = useRef('home');
+  placeRef.current = position.place;
   const walkTo = place => setPositionState({ place, instant: false });
   const jumpTo = place => setPositionState({ place, instant: true });
 
@@ -160,11 +166,25 @@ export default function useStudyCat({ running, sessionActive, focusSeconds, redu
     clearAll();
     seated.current = false;
     napUntil.current = null;
-    if (position.place === 'home' || reducedMotion) {
+    if (placeRef.current === 'home' || reducedMotion) {
       jumpTo('home');
       setLoopBase(false);
       setFacing('front');
       then();
+      return;
+    }
+    // stopped while walking out on the right: turn back and walk straight home,
+    // never slide across the whole page to the other edge
+    if (placeRef.current === 'outRight') {
+      setFacing('left');
+      setLoopBase(true);
+      setBase('Walk');
+      walkTo('home');
+      later(WALK_MS, () => {
+        setLoopBase(false);
+        setFacing('front');
+        then();
+      });
       return;
     }
     setFacing('left');
@@ -182,8 +202,25 @@ export default function useStudyCat({ running, sessionActive, focusSeconds, redu
 
   // react to the session's start and end, seen from the timer state
   const wasActive = useRef(sessionActive);
+  const resuming = useRef(resumed);
   useEffect(() => {
-    if (sessionActive && !wasActive.current) startRoutine();
+    if (sessionActive && !wasActive.current && resuming.current) {
+      // continue a running session quietly: no excitement, no walk across the page
+      resuming.current = false;
+      clearAll();
+      elapsed.current = 0;
+      napsDone.current = new Set();
+      toggles.current = 0;
+      if (resting) {
+        doneOrReset.current = true; // the block is over, the break belongs to the home place
+        jumpTo('home');
+        settle(null);
+      } else {
+        doneOrReset.current = false;
+        jumpTo('spot');
+        sitAwake();
+      }
+    } else if (sessionActive && !wasActive.current) startRoutine();
     if (!sessionActive && wasActive.current && !doneOrReset.current) walkHome(() => settle(null));
     wasActive.current = sessionActive;
   }, [sessionActive]); // eslint-disable-line react-hooks/exhaustive-deps
