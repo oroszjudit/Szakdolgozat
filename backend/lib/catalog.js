@@ -34,13 +34,13 @@ const EDIT_MINUTES = { min: 1, max: 300 }; // same limits as EditSessionModal
 
 // ---------- Fish (treats) and feeding ----------
 
-// earn fish by focus TIME: 25 minutes = 1 fish, at the weekend 15 minutes
+// earn fish by focus TIME: 25 minutes = 1 fish, at the weekend 20 minutes
 // (a session counts by the local day it ended), leftovers add up across sessions;
-// to mix both rates, count time in units: a fish is 4500 units,
-// a weekday second 3 units, a weekend second 5 units
+// to mix both rates, count time in units: a fish is 6000 units,
+// a weekday second 4 units, a weekend second 5 units
 const FISH_SECONDS = 25 * 60;
-const WEEKEND_FISH_SECONDS = 15 * 60;
-const FISH_UNITS = 4500;
+const WEEKEND_FISH_SECONDS = 20 * 60;
+const FISH_UNITS = 6000;
 const isWeekendAt = (date, tz) => [0, 6].includes(localParts(date, tz).weekday);
 const unitsOf = (session, tz) => Number(session.seconds) * (isWeekendAt(session.endedAt, tz) ? FISH_UNITS / WEEKEND_FISH_SECONDS : FISH_UNITS / FISH_SECONDS);
 

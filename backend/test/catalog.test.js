@@ -14,15 +14,15 @@ test("25 weekday minutes give one fish", () => {
   assert.equal(fishFromSessions([session(50)], TZ), 2);
 });
 
-test("15 weekend minutes give one fish", () => {
-  assert.equal(fishFromSessions([session(15, SATURDAY)], TZ), 1);
-  assert.equal(fishFromSessions([session(14, SATURDAY)], TZ), 0);
+test("20 weekend minutes give one fish", () => {
+  assert.equal(fishFromSessions([session(20, SATURDAY)], TZ), 1);
+  assert.equal(fishFromSessions([session(19, SATURDAY)], TZ), 0);
 });
 
 test("leftover minutes add up across sessions and across the two rates", () => {
   assert.equal(fishFromSessions([session(15), session(10)], TZ), 1); // 15 + 10 weekday minutes
-  // 12.5 weekday minutes = half a fish, 7.5 weekend minutes = the other half
-  assert.equal(fishFromSessions([{ ...session(0), seconds: 750 }, { ...session(0, SATURDAY), seconds: 450 }], TZ), 1);
+  // 12.5 weekday minutes = half a fish, 10 weekend minutes = the other half
+  assert.equal(fishFromSessions([{ ...session(0), seconds: 750 }, { ...session(0, SATURDAY), seconds: 600 }], TZ), 1);
 });
 
 test("only sessions of 5+ minutes count for achievements", () => {
