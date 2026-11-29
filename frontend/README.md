@@ -1,23 +1,66 @@
-# CATSLOCK – frontend
+# Szakdolgozat - Frontend
 
-React + Vite + Tailwind CSS v4 frontend of CATSLOCK, a gamified study app with timers and a 3D cat companion.
+## Technologies Used
 
-## Running it
+- [React](https://react.dev/)
+- [Vite](https://vitejs.dev/)
+- [Tailwind CSS](https://tailwindcss.com/) – layout and styling
+- [Three.js](https://threejs.org/) and [React Three Fiber](https://r3f.docs.pmnd.rs/) – the 3D cat
+- [Blender](https://www.blender.org/) – the 3D cat model, rig and animations
+
+---
+
+## Getting Started
+
+1. **Install dependencies:**
+
+   ```bash
+   npm install
+   ```
+
+2. **Run development server:**
+
+   ```bash
+   npm run dev
+   ```
+
+   The backend has to run too: every `/api` request goes to http://localhost:3000.
+
+3. **Open in browser:**
+
+   Visit: [http://localhost:5173](http://localhost:5173)
+
+Other commands: `npm run build` (production build into `dist/`), `npm test` (unit tests), `npm run lint`.
+
+---
+
+## Project Structure
 
 ```
-npm install
-npm run dev
+frontend/
+├── src/
+│   ├── components/   pages and their parts (timer, sanctuary, 3D cat, modals, admin)
+│   ├── lib/          logic without React: API, statistics, feeding, validation
+│   ├── i18n/         Hungarian and English texts
+│   ├── theme/        colour themes
+│   ├── motion/       animations
+│   ├── App.jsx
+│   └── main.jsx
+├── public/
+│   ├── models/       cat.glb
+│   └── sounds/
+├── test/
+├── index.html
+├── package.json
+├── vite.config.js
+└── README.md
 ```
 
-The app opens at http://localhost:5173. Every `/api` request is proxied to the backend at http://localhost:3000 (see `vite.config.js`), so the backend has to run too.
+---
 
-To try it on a phone in the same network: `npm run dev -- --host`, then open the Network address it prints.
+## Requirements
 
-## Folders
+- Node.js (v20+)
+- Modern browser with WebGL (Chrome, Firefox, Edge)
 
-- `src/components` – pages and their parts (timer, sanctuary, 3D cat, modals, admin panel)
-- `src/lib` – plain logic without React: API calls, statistics, feeding, mood, validation
-- `src/i18n` – Hungarian and English texts (`hu.js`, `en.js`)
-- `src/theme` – colour themes, applied as CSS variables
-- `src/motion` – scroll and reveal animations
-- `public/models/cat.glb` – the 3D cat model
+---
