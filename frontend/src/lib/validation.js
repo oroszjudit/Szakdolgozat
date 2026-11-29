@@ -3,8 +3,15 @@
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-// accept 2–30 characters: letters (any language), numbers, spaces and hyphens
-export const NAME_RE = /^[\p{L}\p{N} -]{2,30}$/u;
+// accept 2–30 characters: letters (any language), numbers, spaces and hyphens, with at least
+// one letter or number, so a name of only spaces or hyphens is refused
+export const NAME_RE = /^(?=.*[\p{L}\p{N}])[\p{L}\p{N} -]{2,30}$/u;
+
+// drop invisible characters (zero-width spaces, BOM) and trim the white space around the text
+export const cleanText = value => String(value ?? '').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim();
+
+// tell whether the text has at least one visible character (letter, number, punctuation or symbol)
+export const hasVisibleText = value => /[\p{L}\p{N}\p{P}\p{S}]/u.test(value);
 
 export const NAME_MAX = 30;
 export const MAJOR_MAX = 60;

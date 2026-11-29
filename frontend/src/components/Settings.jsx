@@ -8,7 +8,7 @@ import { requestNotificationPermission } from '../lib/alerts';
 import { CHRONOTYPES, chronotypeOf, hourLabel } from '../lib/health';
 import { useI18n } from '../i18n';
 import { hasSubject, subjectName } from '../lib/subjects';
-import { CAT_NAME_MAX, MAJOR_MAX, NAME_MAX, NAME_RE, SUBJECT_MAX } from '../lib/validation';
+import { CAT_NAME_MAX, MAJOR_MAX, NAME_MAX, NAME_RE, SUBJECT_MAX, cleanText, hasVisibleText } from '../lib/validation';
 import { dangerButtonStyle, pillStyle } from './ui/styles';
 import Modal from './modal/Modal';
 
@@ -96,9 +96,9 @@ function ProfileForm({ user, setUser, catName, setCatName }) {
   const [form, setForm] = useState({ name: user.name, major: user.major || '', catName });
   const set = key => e => setForm(prev => ({ ...prev, [key]: e.target.value }));
 
-  const trimmed = { name: form.name.trim(), major: form.major.trim(), catName: form.catName.trim() };
+  const trimmed = { name: cleanText(form.name), major: cleanText(form.major), catName: cleanText(form.catName) };
   const changed = trimmed.name !== user.name || trimmed.major !== (user.major || '') || trimmed.catName !== catName;
-  const valid = NAME_RE.test(trimmed.name) && trimmed.catName.length > 0; // name: same rule as at sign-up
+  const valid = NAME_RE.test(trimmed.name) && hasVisibleText(trimmed.catName); // name: same rule as at sign-up
 
   function save(e) {
     e.preventDefault();
@@ -225,8 +225,8 @@ export default function Settings({
 
   function handleAddSubject(e) {
     e.preventDefault();
-    const trimmed = newSubject.trim();
-    if (!trimmed) return;
+    const trimmed = cleanText(newSubject);
+    if (!hasVisibleText(trimmed)) return; // ignore white space only
     if (hasSubject(subjects, trimmed, t)) {
       showToast(t('settings.subjects.duplicate', { subject: trimmed }));
     } else {
@@ -325,7 +325,7 @@ export default function Settings({
                   className="flex-1 min-w-0 bg-transparent py-2 text-sm outline-none"
                   style={{ color: 'var(--cream)' }}
                 />
-                <button type="submit" className="lime px-5 py-2 text-sm">
+                <button type="submit" className="lime px-5 py-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed" disabled={!hasVisibleText(cleanText(newSubject))}>
                   {t('common.add')}
                 </button>
               </form>

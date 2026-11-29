@@ -10,7 +10,7 @@ import RequiredMark from './RequiredMark';
 import { FluidCard } from './fluid';
 import { useI18n } from '../i18n';
 import { errorText } from '../lib/api';
-import { EMAIL_RE, MAJOR_MAX, NAME_MAX, NAME_RE, PASSWORD_MAX, passwordChecks } from '../lib/validation';
+import { EMAIL_RE, MAJOR_MAX, NAME_MAX, NAME_RE, PASSWORD_MAX, cleanText, passwordChecks } from '../lib/validation';
 
 const TABS = ['signin', 'signup']; // labels: auth.tab.<id>
 
@@ -169,7 +169,7 @@ function SignUp({ onDone, onDirty }) {
   const { t } = useI18n();
   const form = useAuthForm({ name: '', email: '', password: '', password2: '', major: '' }, onDirty, v => Object.values(v).some(x => x.trim() !== ''));
   const { values, touched } = form;
-  const name = values.name.trim();
+  const name = cleanText(values.name);
 
   const errors = {
     name: !NAME_RE.test(name) ? t('auth.err.name') : '',
@@ -182,7 +182,7 @@ function SignUp({ onDone, onDirty }) {
   const shownError = key => (touched[key] || (key === 'password2' && values.password2) ? errors[key] : '');
 
   const submit = e =>
-    form.submit(e, valid, () => onDone({ name, email: values.email.trim().toLowerCase(), password: values.password, major: values.major.trim() }));
+    form.submit(e, valid, () => onDone({ name, email: values.email.trim().toLowerCase(), password: values.password, major: cleanText(values.major) }));
 
   return (
     <form onSubmit={submit} noValidate>

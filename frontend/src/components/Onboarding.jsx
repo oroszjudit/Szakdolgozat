@@ -5,7 +5,7 @@ import { makeReaction } from './cat3d/catAnimation';
 import { FluidBackground, FluidCard } from './fluid';
 import { useI18n } from '../i18n';
 import { PRESET_MODES } from './timer/timerModes';
-import { CAT_NAME_MAX } from '../lib/validation';
+import { CAT_NAME_MAX, cleanText, hasVisibleText } from '../lib/validation';
 
 const TOTAL_STEPS = 3;
 
@@ -60,8 +60,8 @@ export default function Onboarding({ setRhythm, setPrefs, setCatName, done }) {
   const likesBursts = picks.includes('burst');
   const suggested = likesDeep && likesBursts ? 'focused' : likesDeep ? 'deep' : 'classic';
 
-  const trimmedName = name.trim();
-  const nameValid = trimmedName.length >= 1 && trimmedName.length <= CAT_NAME_MAX;
+  const trimmedName = cleanText(name);
+  const nameValid = hasVisibleText(trimmedName) && trimmedName.length <= CAT_NAME_MAX;
 
   const toggle = id => setPicks(list => (list.includes(id) ? list.filter(x => x !== id) : [...list, id]));
   const toStyleStep = () => {
