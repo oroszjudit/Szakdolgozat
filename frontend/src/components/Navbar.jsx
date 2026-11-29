@@ -188,7 +188,8 @@ export default function Navbar({ tab, go, user, openAuth, streak, onSignOut, loc
             opacity: scrolled ? 1 : 0,
           }}
         />
-        <div className="mx-auto flex items-center justify-between gap-4 py-2" style={{ width: 'min(96vw, 1680px)' }}>
+        {/* fill the bar inside its padding, so nothing runs off a phone screen */}
+        <div className="mx-auto flex items-center justify-between gap-2 sm:gap-4 py-2" style={{ width: 'min(100%, 1680px)' }}>
           {/* put the logo on the left: it leads home (to Study when signed in) */}
           <button onClick={() => go(user ? 'focus' : 'landing')} className="flex items-center gap-2.5 transition-opacity hover:opacity-80" aria-label={t('nav.home')}>
             {/* lock the logo during a session (cat head up, LED on); otherwise leave it uncontrolled, so hovering still plays it */}

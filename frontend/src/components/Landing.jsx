@@ -129,9 +129,12 @@ function ExampleMeter({ label, value, icon }) {
   );
 }
 
+// keep every landing block as wide as the top bar: the full screen minus its margins, at most 1680px
+const PAGE_WIDTH = 'w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] max-w-[1680px]';
+
 // build a landing section: the heading slides up from a mask, then the text, then the content
 const Section = ({ title, subtitle, children }) => (
-  <section className="mx-auto mt-28 px-4" style={{ width: 'min(96vw, 1680px)' }}>
+  <section className={`mx-auto mt-28 ${PAGE_WIDTH}`}>
     <Reveal as="h2" variant="mask" className="disp text-3xl sm:text-4xl tracking-tight" style={{ color: PALETTE.textHeading }}>
       {title}
     </Reveal>
@@ -294,19 +297,19 @@ export default function Landing({ go, ctaLabel, catName = DEFAULT_CAT_NAME, purr
   );
 
   return (
-    <div className="pb-16" style={{ background: PALETTE.void, color: PALETTE.textBody }}>
+    <div className="pb-16 overflow-x-clip" style={{ background: PALETTE.void, color: PALETTE.textBody }}>
       {/* hero */}
-      <header className="mx-auto pt-6" style={{ width: 'min(96vw, 1680px)' }}>
+      <header className={`mx-auto pt-6 ${PAGE_WIDTH}`}>
         <div
           ref={heroRef}
-          className="hero-scroll relative overflow-hidden flex flex-col items-center justify-center text-center px-6 py-20 sm:py-28"
+          className="hero-scroll relative overflow-hidden flex flex-col items-center justify-center text-center px-4 sm:px-6 py-20 sm:py-28"
           style={{ borderRadius: 32, border: `1px solid ${PALETTE.border}`, boxShadow: '0 28px 70px rgba(0, 0, 0, 0.65)', minHeight: '68vh' }}
         >
           <FluidBackground rounded curtain={0.45} />
 
           {/* bring the letters in one by one; on scroll the word drifts up, opens out and fades */}
           <h1
-            className="hero-title disp relative z-10 text-6xl sm:text-8xl md:text-9xl lg:text-[10.5rem] select-none leading-none drop-shadow-2xl"
+            className="hero-title disp relative z-10 text-[clamp(2.5rem,14vw,3.75rem)] sm:text-8xl md:text-9xl lg:text-[10.5rem] select-none leading-none drop-shadow-2xl"
             style={{ color: PALETTE.textHeading }}
           >
             <SplitText text="CATSLOCK" />
@@ -472,7 +475,7 @@ export default function Landing({ go, ctaLabel, catName = DEFAULT_CAT_NAME, purr
       </Section>
 
       {/* close the page with a call to action */}
-      <section className="mx-auto mt-28 px-4" style={{ width: 'min(96vw, 1680px)' }}>
+      <section className={`mx-auto mt-28 ${PAGE_WIDTH}`}>
         <Reveal variant="scale" className="cta-box relative overflow-hidden flex flex-col items-center text-center px-6 py-16 sm:py-24" style={{ borderRadius: 32, border: `1px solid ${PALETTE.border}` }}>
           <FluidBackground rounded curtain={0.55} />
           <h2 className="disp relative z-10 text-4xl sm:text-6xl leading-tight" style={{ color: PALETTE.textHeading }}>
