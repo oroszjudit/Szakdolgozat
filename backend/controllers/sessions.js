@@ -4,13 +4,13 @@
 const knex = require("../db");
 const { syncProgress, toSession } = require("../lib/progress");
 const { badRequest, notFound } = require("../lib/errors");
-const { MODE_NAMES, MIN_SESSION_SECONDS, MAX_SESSION_SECONDS, EDIT_MINUTES, SUBJECT_MAX_LENGTH } = require("../lib/catalog");
+const { MODE_NAMES, MIN_SESSION_SECONDS, MAX_SESSION_SECONDS, EDIT_MINUTES, SUBJECT_MAX_LENGTH, cleanText, hasVisibleText } = require("../lib/catalog");
 
 const SESSION_COLUMNS = ["session_id", "subject_name", "study_time", "mode", "completed_at"];
 
 function cleanSubject(subject) {
-  const clean = String(subject || "").trim();
-  if (clean.length < 1 || clean.length > SUBJECT_MAX_LENGTH) throw badRequest("invalid_subject");
+  const clean = cleanText(subject);
+  if (!hasVisibleText(clean) || clean.length > SUBJECT_MAX_LENGTH) throw badRequest("invalid_subject");
   return clean;
 }
 

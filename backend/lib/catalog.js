@@ -17,8 +17,15 @@ const DEFAULT_THEME_ID = "neon";
 
 // ---------- Input rules ----------
 
-// accept 2–30 characters: letters (any language), numbers, spaces and hyphens (same check in AuthModal.jsx)
-const NAME_RE = /^[\p{L}\p{N} -]{2,30}$/u;
+// accept 2–30 characters: letters (any language), numbers, spaces and hyphens, with at least
+// one letter or number, so a name of only spaces or hyphens is refused (same check in lib/validation.js)
+const NAME_RE = /^(?=.*[\p{L}\p{N}])[\p{L}\p{N} -]{2,30}$/u;
+
+// drop invisible characters (zero-width spaces, BOM) and trim the white space around the text
+const cleanText = (value) => String(value ?? "").replace(/[\u200B-\u200D\u2060\uFEFF]/g, "").trim();
+
+// tell whether the text has at least one visible character (letter, number, punctuation or symbol)
+const hasVisibleText = (value) => /[\p{L}\p{N}\p{P}\p{S}]/u.test(value);
 const SUBJECT_MAX_LENGTH = 40;
 
 // ---------- Timers ----------
@@ -221,6 +228,8 @@ module.exports = {
   DEFAULT_PREFERENCES,
   DEFAULT_THEME_ID,
   NAME_RE,
+  cleanText,
+  hasVisibleText,
   SUBJECT_MAX_LENGTH,
   RHYTHMS,
   STUDY_PREFS,

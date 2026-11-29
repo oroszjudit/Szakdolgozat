@@ -10,6 +10,8 @@ const { hashPassword, verifyPassword, isStrongPassword } = require("../lib/passw
 const { validTimezone, dayKey } = require("../lib/time");
 const {
   NAME_RE,
+  cleanText,
+  hasVisibleText,
   SUBJECT_MAX_LENGTH,
   DEFAULT_CAT_NAME,
   DEFAULT_FUR,
@@ -88,12 +90,12 @@ async function getState(user_id) {
 async function updateProfile(user_id, { name, major }) {
   const changes = {};
   if (name !== undefined) {
-    const clean = String(name).trim();
+    const clean = cleanText(name);
     if (!NAME_RE.test(clean)) throw badRequest("invalid_name");
     changes.username = clean;
   }
   if (major !== undefined) {
-    const clean = String(major).trim();
+    const clean = cleanText(major);
     if (clean.length > 60) throw badRequest("invalid_major");
     changes.major = clean;
   }
@@ -172,8 +174,8 @@ async function updateSettings(user_id, body) {
 // replace the subject list (the frontend always sends the whole list, in order)
 async function setSubjects(user_id, subjects) {
   if (!Array.isArray(subjects) || subjects.length > 30) throw badRequest("invalid_subjects");
-  const clean = subjects.map((s) => String(s).trim());
-  if (clean.some((s) => s.length < 1 || s.length > SUBJECT_MAX_LENGTH)) throw badRequest("invalid_subject");
+  const clean = subjects.map((s) => cleanText(s));
+  if (clean.some((s) => !hasVisibleText(s) || s.length > SUBJECT_MAX_LENGTH)) throw badRequest("invalid_subject");
   if (new Set(clean).size !== clean.length) throw conflict("duplicate_subject", "The same subject is on the list twice");
 
   return knex.transaction(async (trx) => {
@@ -225,8 +227,8 @@ async function deleteCustomTimer(user_id) {
 async function updateCat(user_id, { name, fur }) {
   const changes = {};
   if (name !== undefined) {
-    const clean = String(name || "").trim();
-    if (clean.length < 1 || clean.length > 20) throw badRequest("invalid_cat_name");
+    const clean = cleanText(name);
+    if (!hasVisibleText(clean) || clean.length > 20) throw badRequest("invalid_cat_name");
     changes.name = clean;
   }
   if (fur !== undefined) {

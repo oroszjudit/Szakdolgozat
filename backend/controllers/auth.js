@@ -3,7 +3,7 @@ const knex = require("../db");
 const { createAccount } = require("../lib/accounts");
 const { verifyPassword, isStrongPassword, DUMMY_HASH } = require("../lib/password");
 const { createLimiter } = require("../lib/rateLimit");
-const { NAME_RE } = require("../lib/catalog");
+const { NAME_RE, cleanText } = require("../lib/catalog");
 const { badRequest, unauthorized, forbidden, conflict, tooMany } = require("../lib/errors");
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -32,9 +32,9 @@ async function loadPublicUser(db, user_id) {
 const currentUser = (user_id) => loadPublicUser(knex, user_id);
 
 async function register({ name, email, password, major, timezone }) {
-  const cleanName = String(name || "").trim();
+  const cleanName = cleanText(name);
   const cleanEmail = String(email || "").trim().toLowerCase();
-  const cleanMajor = String(major || "").trim();
+  const cleanMajor = cleanText(major);
 
   if (!NAME_RE.test(cleanName)) throw badRequest("invalid_name");
   if (!EMAIL_RE.test(cleanEmail) || cleanEmail.length > 254) throw badRequest("invalid_email");
