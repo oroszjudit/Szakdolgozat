@@ -58,6 +58,15 @@ frontend/
 
 ---
 
+## Deployment
+
+The live site runs on [Vercel](https://vercel.com/) from the `fe/new` branch (root directory: `frontend`).
+`vercel.json` sends every `/api` request to the backend on Render, so the frontend and the backend share one address.
+
+Live: [https://catslock.vercel.app](https://catslock.vercel.app)
+
+---
+
 ## Requirements
 
 - Node.js (v20+)

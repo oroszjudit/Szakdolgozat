@@ -28,5 +28,13 @@ A rendszer további motivációs eszközöket is kínál: egy saját készítés
 
 Demó fiók (a backendben `npm run seed:demo` után): `demo@catslock.local` / `Demo12345`
 
+## Élő változat
+
+https://catslock.vercel.app
+
+- Demó fiók: `demo@catslock.local` / `Demo12345`
+- Az első betöltés akár egy percig is tarthat, mert az ingyenes szerver 15 perc tétlenség után elalszik.
+- Frontend: Vercel (`fe/new` ág), backend: Render (`be/new` ág), adatbázis: Neon (PostgreSQL).
+
 ## Drive link a .blend fileokhoz, videókhoz a modellről:
 https://drive.google.com/drive/folders/1MFhg5hdYVZfWWdU6HthpmYIBILmvD0lI?usp=sharing
