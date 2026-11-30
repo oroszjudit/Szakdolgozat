@@ -17,6 +17,7 @@
 | DATABASE_NAME | database name |
 | DATABASE_USER | database user |
 | DATABASE_PASSWORD | database password |
+| DATABASE_URL | one connection string for a hosted database (only on the server, the DATABASE_* values are not used then) |
 | TEST_DATABASE_NAME | separate database for the API tests (must end with `_test`) |
 | ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD | the first admin account |
 
@@ -52,6 +53,27 @@ Never commit the `.env` file.
    ```
 
    Sign in with `demo@catslock.local` / `Demo12345`.
+
+---
+
+## Deployment
+
+The live backend runs on [Render](https://render.com/) from the `be/new` branch (root directory: `backend`, build: `npm install`, start: `npm start`).
+The database is a free PostgreSQL on [Neon](https://neon.tech/).
+
+Environment variables on Render: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`.
+
+To fill the hosted database, run the migrations and seeds from your own computer with `DATABASE_URL` set only in the terminal (not in `.env`):
+
+```powershell
+$env:DATABASE_URL="postgresql://..."
+npm run migrate
+npm run seed
+npm run seed:demo
+Remove-Item Env:DATABASE_URL
+```
+
+The free server sleeps after 15 minutes without requests, so the first request can take about a minute.
 
 ---
 
