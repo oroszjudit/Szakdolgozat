@@ -73,6 +73,7 @@ export default {
 
   // ---------- App-level messages ----------
   'app.loading': 'Waking up your cat…',
+  'app.slowStart': 'Connecting to the server… The first load can take up to a minute.',
   'app.toast.updated': 'Changes saved.',
   'app.toast.deleted': 'Session deleted ({subject}).',
   'app.toast.welcome': 'Hi, {name}! Meet your companion.',

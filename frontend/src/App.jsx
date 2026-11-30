@@ -47,16 +47,29 @@ import('./components/cat3d/CatScene').catch(() => {});
 
 // show only the logo while the first request decides whether someone is signed in:
 // it locks and unlocks in a loop; the text stays for screen readers only
+// if the server is slow to answer (a hosted server waking up), tell the user after a few seconds
+const SLOW_START_MS = 3000;
+
 function BootScreen() {
   const { t } = useI18n();
   const [locked, setLocked] = useState(false);
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
     const id = setInterval(() => setLocked(l => !l), 1400);
-    return () => clearInterval(id);
+    const slowId = setTimeout(() => setSlow(true), SLOW_START_MS);
+    return () => {
+      clearInterval(id);
+      clearTimeout(slowId);
+    };
   }, []);
   return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }} role="status" aria-label={t('app.loading')}>
+    <div className="min-h-screen flex flex-col items-center justify-center gap-8 px-6 text-center" style={{ background: 'var(--bg)' }} role="status" aria-label={t('app.loading')}>
       <Logo size={96} locked={locked} />
+      {slow && (
+        <p className="text-sm max-w-xs leading-relaxed" style={{ color: 'var(--muted)' }} aria-live="polite">
+          {t('app.slowStart')}
+        </p>
+      )}
     </div>
   );
 }

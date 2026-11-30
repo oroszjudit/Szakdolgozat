@@ -75,6 +75,7 @@ export default {
 
   // ---------- Alkalmazás szintű üzenetek ----------
   'app.loading': 'Ébresztjük a cicádat…',
+  'app.slowStart': 'Kapcsolódás a szerverhez… Az első betöltés akár egy percig is tarthat.',
   'app.toast.updated': 'Elmentettük a módosítást.',
   'app.toast.deleted': 'Törölted a munkamenetet ({subject}).',
   'app.toast.welcome': 'Szia, {name}! Ismerkedj meg a társaddal.',
